@@ -1,7 +1,7 @@
 From 998347b636c46256294e03d224e08a67d55c80e2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:05:03 +0800
-Subject: [PATCH 01/28] Lyrics: YouLy+ (LyricsPlus) and LRCLIB word-synced
+Subject: [PATCH 01/30] Lyrics: YouLy+ (LyricsPlus) and LRCLIB word-synced
  providers, cleaned search title
 
 Shared modules: LRCLIB's Lyricsfile reader, the LyricsPlus client, BetterLyrics host fallback
@@ -766,7 +766,7 @@ index 35e4ca2..2ab36fe 100644
 From e095323119b0b6d35f9ab009c525a033019d70d1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:06:25 +0800
-Subject: [PATCH 02/28] Cloud playlists: make a playlist on the YouTube Music
+Subject: [PATCH 02/30] Cloud playlists: make a playlist on the YouTube Music
  account, kept in step from here
 
 A playlist can be made on the account from the New playlist and Add to playlist dialogs
@@ -1196,7 +1196,7 @@ index 9056d86..d39f56e 100644
 From d03e43b854f329715fa116c0e77828ac582215c7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:53:33 +0800
-Subject: [PATCH 03/28] Cloud playlists: send a dragged song's new place to the
+Subject: [PATCH 03/30] Cloud playlists: send a dragged song's new place to the
  account
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1265,7 +1265,7 @@ index 52aaf60..21edc39 100644
 From d92bf3d5cdceb3dd3e367645d73b46fa600faa42 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:59:10 +0800
-Subject: [PATCH 04/28] Playlists: lock and unlock; handles are drawn only
+Subject: [PATCH 04/30] Playlists: lock and unlock; handles are drawn only
  while unlocked
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1422,7 +1422,7 @@ index 28bec89..4638796 100644
 From f3734536006fa77483a1d82cde747f5a678f9b16 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 22:06:25 +0800
-Subject: [PATCH 05/28] Precache the next N songs, with a slider under Settings
+Subject: [PATCH 05/30] Precache the next N songs, with a slider under Settings
  > Experimental (default 2)
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1643,7 +1643,7 @@ index ca78f91..c3058dd 100644
 From 6ee8e8c58ed662a5d77547f075167e9442dc8488 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 22:20:34 +0800
-Subject: [PATCH 06/28] Hold the next button to preview the next song, with
+Subject: [PATCH 06/30] Hold the next button to preview the next song, with
  optional label
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1958,7 +1958,7 @@ index c3058dd..ed477c4 100644
 From 81c8cf84bc6015cfd7e2eaabdaadc3b8a497cfa3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:21:48 +0800
-Subject: [PATCH 07/28] Previewing label: above the title, centred over
+Subject: [PATCH 07/30] Previewing label: above the title, centred over
  play/pause
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -2027,7 +2027,7 @@ index 7dfd71d..f6edc99 100644
 From 87ff111251a3a87d7d3582f27ba9bf68396d9aa5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:44:31 +0800
-Subject: [PATCH 08/28] Preview label: a small translucent Previewing pill,
+Subject: [PATCH 08/30] Preview label: a small translucent Previewing pill,
  like the lyrics-type tag
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -2124,7 +2124,7 @@ index f6edc99..5186d19 100644
 From 5c325cce6f9fb49001fdde73b5bd1235893202d1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:49:53 +0800
-Subject: [PATCH 09/28] Mini player lyrics follow the Fade/Sweep setting
+Subject: [PATCH 09/30] Mini player lyrics follow the Fade/Sweep setting
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -2280,7 +2280,7 @@ index a614ff2..e6cec83 100644
 From 28bbe970f7ff39b3a49e893120afb010cae042ec Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:58:39 +0800
-Subject: [PATCH 10/28] Liquid glass for the desktop player: controls, queue
+Subject: [PATCH 10/30] Liquid glass for the desktop player: controls, queue
  and equaliser cards, with switches and intensity
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -2787,7 +2787,7 @@ index ed477c4..0fedc6c 100644
 From 327820f4da8c2d7226d0d4125fe609c868a66ce4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 11:10:07 +0800
-Subject: [PATCH 11/28] Glass: fix outline imports; glass for the search fields
+Subject: [PATCH 11/30] Glass: fix outline imports; glass for the search fields
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -2957,7 +2957,7 @@ index 0fedc6c..8a8bd64 100644
 From a6d5ef3e1b1552f17d13ac8b8ac3ea0d22af0cad Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 11:21:08 +0800
-Subject: [PATCH 12/28] Glass: draw outlines through drawPath
+Subject: [PATCH 12/30] Glass: draw outlines through drawPath
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -3019,7 +3019,7 @@ index 5d188ee..ddda43f 100644
 From ac5e8d7a68e35760f1beeeafc0e1a45c305c9fa1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 11:21:00 +0800
-Subject: [PATCH 13/28] Glass: queue back to normal; search fields get a
+Subject: [PATCH 13/30] Glass: queue back to normal; search fields get a
  clearly visible lit-glass look
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3154,7 +3154,7 @@ index 8a8bd64..c7a658a 100644
 From ed35c2c1026522e92345cfa6a45f72848fc3bec3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 11:31:14 +0800
-Subject: [PATCH 14/28] Tray popup: sits a little lower; drop the Show
+Subject: [PATCH 14/30] Tray popup: sits a little lower; drop the Show
  OuterTune row
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3204,7 +3204,7 @@ index 2076d4c..657f65d 100644
 From 4ec8f1aecfd6323a6ff57883f6750da77aa8b4d3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 17:21:46 +0800
-Subject: [PATCH 15/28] Equaliser: bass and treble dials wait for the equaliser
+Subject: [PATCH 15/30] Equaliser: bass and treble dials wait for the equaliser
  instead of switching it on; balance stays independent
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3257,7 +3257,7 @@ index e43451f..2313fdd 100644
 From e6f80291e5dc0d3d1ecddc8a548cc48d8bce8f31 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 19:14:51 +0800
-Subject: [PATCH 16/28] Windows: high frequency restoration (harmonic exciter
+Subject: [PATCH 16/30] Windows: high frequency restoration (harmonic exciter
  port)
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3558,7 +3558,7 @@ index c7a658a..19a67f4 100644
 From 2d167f9cba69984e6e14c4d1ebb88a9dd9c924c3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 09:14:29 +0800
-Subject: [PATCH 17/28] Windows: Like and Sleep timer in the player menu; drop
+Subject: [PATCH 17/30] Windows: Like and Sleep timer in the player menu; drop
  stray ( after artist bio
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3641,7 +3641,7 @@ index 748ac66..452c9a4 100644
 From a0a114ec5e8d77f46347be3242350f618741053f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 09:21:02 +0800
-Subject: [PATCH 18/28] Windows: player menu skips buttons already on the row
+Subject: [PATCH 18/30] Windows: player menu skips buttons already on the row
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -3737,7 +3737,7 @@ index 452c9a4..51e6264 100644
 From 0a62b890c3df0fb2ca00a986a5048ed87c1bab57 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 17:24:43 +0800
-Subject: [PATCH 19/28] Windows: import playlists from M3U, CSV or text
+Subject: [PATCH 19/30] Windows: import playlists from M3U, CSV or text
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -4124,7 +4124,7 @@ index 733a955..bd0948a 100644
 From c0ed424dfe3789bc7be49f3bc346f7df2f4a5e1c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 17:40:21 +0800
-Subject: [PATCH 20/28] Windows media card: always commit the update, thumbnail
+Subject: [PATCH 20/30] Windows media card: always commit the update, thumbnail
  failures can't blank it, resend once, log failures
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -4201,7 +4201,7 @@ index 8f8d49c..3f04f6b 100644
 From 3d19ef53d4d4f398d5dd361a1ae3b591eef12d8a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 22:14:53 +0800
-Subject: [PATCH 21/28] Tray popup: height for one menu row, no blank space
+Subject: [PATCH 21/30] Tray popup: height for one menu row, no blank space
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -4226,7 +4226,7 @@ index 657f65d..71cac98 100644
 From 83851d0bb229dbbc3f45252da8361c6ebee2d724 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 12:04:39 +0800
-Subject: [PATCH 22/28] Windows equaliser: per-band frequency, Q and filter
+Subject: [PATCH 22/30] Windows equaliser: per-band frequency, Q and filter
  type (adds low/high-pass); tempo and pitch follow colour-by-value
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -4559,7 +4559,7 @@ index 3628189..ad908ab 100644
 From b0ea42177a345b29db1fd54358408839895d3e9c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 20:26:29 +0800
-Subject: [PATCH 23/28] Windows EQ editor: wheel on frequency/Q sliders; Q
+Subject: [PATCH 23/30] Windows EQ editor: wheel on frequency/Q sliders; Q
  colour green at 1.0 (log scale)
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -4630,7 +4630,7 @@ index f10dabc..c35428e 100644
 From e6b724f4ea354d8ba74b66671aaeb206a464d1bc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 12:40:57 +0800
-Subject: [PATCH 24/28] Windows: search source button (YouTube Music / Library
+Subject: [PATCH 24/30] Windows: search source button (YouTube Music / Library
  / Soulseek) and Soulseek client groundwork
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5110,7 +5110,7 @@ index 0000000..4617559
 From aa17aceeecbb1b98c53ad95fdd8a270404aadbff Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 12:44:52 +0800
-Subject: [PATCH 25/28] Soulseek search: Songs/Albums/Artists views and quality
+Subject: [PATCH 25/30] Soulseek search: Songs/Albums/Artists views and quality
  filters over the results
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5338,7 +5338,7 @@ index 4617559..1aedb8d 100644
 From c168ef7f3d50ba9b3de191bd893da75346f40eb0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 14:20:54 +0800
-Subject: [PATCH 26/28] Fix: declare the Soulseek source reset after the tab
+Subject: [PATCH 26/30] Fix: declare the Soulseek source reset after the tab
  state it reads
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5382,10 +5382,416 @@ index 2d1bad1..d52f49a 100644
 2.43.0
 
 
-From 01e9f202faeadddbc64c8f7d30d44ab5e84e72ff Mon Sep 17 00:00:00 2001
+From ff1a517881b4a3305ec0a4049bdbd61543542c44 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 22:42:46 +0800
+Subject: [PATCH 27/30] Windows: file picker calls the system dialog directly
+ through JNA - no PowerShell window
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../dd3boh/outertune/desktop/FilePicker.kt    |  54 +-----
+ .../com/dd3boh/outertune/desktop/Main.kt      |   2 -
+ .../dd3boh/outertune/desktop/NativePicker.kt  | 155 ++++++++++++++++++
+ desktop/src/main/resources/picker/OtPicker.cs | 114 -------------
+ 4 files changed, 158 insertions(+), 167 deletions(-)
+ create mode 100644 desktop/src/main/kotlin/com/dd3boh/outertune/desktop/NativePicker.kt
+ delete mode 100644 desktop/src/main/resources/picker/OtPicker.cs
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/FilePicker.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/FilePicker.kt
+index bdbfa9c..616da05 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/FilePicker.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/FilePicker.kt
+@@ -9,7 +9,6 @@ package com.dd3boh.outertune.desktop
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.withContext
+ import java.io.File
+-import java.util.concurrent.TimeUnit
+ import javax.swing.JFileChooser
+ 
+ /**
+@@ -17,9 +16,8 @@ import javax.swing.JFileChooser
+  *
+  * On Windows that is the modern Explorer-style picker (IFileOpenDialog) - the one every other app
+  * opens, with the sidebar, search and folder picking. Java cannot reach it directly: FileDialog
+- * shows the older common dialog and JFileChooser is drawn by Swing. So a few lines of C#
+- * (resources/picker/OtPicker.cs) call it through COM, compiled once by PowerShell - which every
+- * Windows ships - into the app's data folder, and run from there each time.
++ * shows the older common dialog and JFileChooser is drawn by Swing. So NativePicker calls it
++ * through COM with JNA, in-process: nothing is compiled and no PowerShell window appears.
+  *
+  * Elsewhere, or if anything about that fails, the Java dialogs stand in: a picker that looks old is
+  * better than one that does not open.
+@@ -30,17 +28,6 @@ import javax.swing.JFileChooser
+ object FilePicker {
+ 
+     private val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows")
+-    private val assembly by lazy { File(defaultDataDirectory(), "picker/OtPicker-$PICKER_VERSION.dll") }
+-
+-    /**
+-     * Compiles the picker ahead of time, on a background thread. The first compile is slow - tens of
+-     * seconds on some machines - and should never be the thing a click waits for.
+-     */
+-    fun warmUp() {
+-        if (!isWindows) return
+-        Thread({ runCatching { ensureCompiled() } }, "picker-warmup").apply { isDaemon = true }.start()
+-    }
+-
+     suspend fun pickFolders(title: String): List<File> = withContext(Dispatchers.IO) {
+         windowsPick(folders = true, multi = true, title = title, filterName = "", filterSpec = "")
+             ?: swingFolders(title)
+@@ -68,40 +55,7 @@ object FilePicker {
+     /** The modern picker's choice, an empty list if cancelled, or null if it could not be shown. */
+     private fun windowsPick(folders: Boolean, multi: Boolean, title: String, filterName: String, filterSpec: String): List<File>? {
+         if (!isWindows) return null
+-        return runCatching {
+-            if (!ensureCompiled()) return null
+-            fun q(s: String) = "'" + s.replace("'", "''") + "'"
+-            val script = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; " +
+-                "Add-Type -Path ${q(assembly.absolutePath)}; " +
+-                "[OtPicker]::Pick(\$$folders, \$$multi, ${q(title)}, ${q(filterName)}, ${q(filterSpec)})"
+-            val process = ProcessBuilder("powershell", "-NoProfile", "-STA", "-NonInteractive", "-Command", script)
+-                .redirectErrorStream(false)
+-                .start()
+-            val output = process.inputStream.readBytes().toString(Charsets.UTF_8)
+-            process.waitFor()
+-            if (process.exitValue() != 0) return null
+-            output.lines().map { it.trim() }.filter { it.isNotEmpty() }.map(::File)
+-        }.getOrNull()
+-    }
+-
+-    @Synchronized
+-    private fun ensureCompiled(): Boolean {
+-        if (assembly.isFile) return true
+-        val source = FilePicker::class.java.getResourceAsStream("/picker/OtPicker.cs")?.readBytes() ?: return false
+-        assembly.parentFile.mkdirs()
+-        val cs = File(assembly.parentFile, "OtPicker.cs").apply { writeBytes(source) }
+-        val partial = File(assembly.parentFile, "OtPicker-building.dll").apply { delete() }
+-        val script = "Add-Type -Path '${cs.absolutePath}' -OutputAssembly '${partial.absolutePath}' -OutputType Library"
+-        val process = ProcessBuilder("powershell", "-NoProfile", "-NonInteractive", "-Command", script)
+-            .redirectErrorStream(true)
+-            .start()
+-        process.inputStream.readBytes()
+-        if (!process.waitFor(3, TimeUnit.MINUTES)) {
+-            process.destroy()
+-            return false
+-        }
+-        // Renamed into place only once whole, so an interrupted compile is never mistaken for one.
+-        return partial.isFile && partial.renameTo(assembly)
++        return runCatching { NativePicker.pick(folders, multi, title, filterName, filterSpec) }.getOrNull()
+     }
+ 
+     private fun swingFolders(title: String): List<File> {
+@@ -125,6 +79,4 @@ object FilePicker {
+         return listOf(File(directory, name))
+     }
+ 
+-    /** Bumped when OtPicker.cs changes, so a stale compiled copy is not reused. */
+-    private const val PICKER_VERSION = 1
+ }
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+index d52f49a..4f0dbdb 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+@@ -166,8 +166,6 @@ private fun runApplication() = application {
+     remember { FreezeWatchdog.start(defaultDataDirectory()) }
+     // And a crash-*.txt if something goes uncaught, so a vanished window leaves a trace.
+     remember { CrashLog.install(defaultDataDirectory()) }
+-    // The modern Windows picker compiles once, in the background, long before anyone clicks.
+-    remember { FilePicker.warmUp() }
+     val settings = remember(library) { Settings(library.settings) }
+     // The one setting kept outside the library too, brought back in line with a restored one.
+     remember(library) { RenderMode.restoreFrom(library.settings) }
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/NativePicker.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/NativePicker.kt
+new file mode 100644
+index 0000000..7efb90b
+--- /dev/null
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/NativePicker.kt
+@@ -0,0 +1,155 @@
++/*
++ * Copyright (C) 2026 OuterTune Project
++ *
++ * SPDX-License-Identifier: GPL-3.0
++ */
++
++package com.dd3boh.outertune.desktop
++
++import com.sun.jna.Function
++import com.sun.jna.Library
++import com.sun.jna.Memory
++import com.sun.jna.Native
++import com.sun.jna.Pointer
++import com.sun.jna.WString
++import com.sun.jna.ptr.IntByReference
++import com.sun.jna.ptr.PointerByReference
++import java.io.File
++import java.util.UUID
++
++/**
++ * Windows' own Explorer-style file and folder picker (IFileOpenDialog), called directly through COM
++ * with JNA - no helper process and no PowerShell window. The calls are made through the interfaces'
++ * vtables by index, the same way WindowsMediaControls reaches the media controls; the indexes are
++ * the order the methods are declared in the Windows SDK's shobjidl_core.h, counting IUnknown's three.
++ */
++internal object NativePicker {
++
++    private interface Ole32 : Library {
++        fun CoInitializeEx(reserved: Pointer?, flags: Int): Int
++        fun CoUninitialize()
++        fun CoCreateInstance(clsid: Pointer, outer: Pointer?, context: Int, iid: Pointer, out: PointerByReference): Int
++        fun CoTaskMemFree(pointer: Pointer?)
++    }
++
++    private val ole32 by lazy { Native.load("ole32", Ole32::class.java) }
++
++    private const val CLSID_FILE_OPEN_DIALOG = "DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7"
++    private const val IID_FILE_OPEN_DIALOG = "D57C7288-D4AD-4768-BE02-9D969532D960"
++
++    // IUnknown: 0 QueryInterface, 1 AddRef, 2 Release.
++    private const val RELEASE = 2
++    // IModalWindow 3 Show; IFileDialog 4.. (SetFileTypes 4, SetOptions 9, GetOptions 10, SetTitle 17); IFileOpenDialog GetResults 27.
++    private const val SHOW = 3
++    private const val SET_FILE_TYPES = 4
++    private const val SET_OPTIONS = 9
++    private const val GET_OPTIONS = 10
++    private const val SET_TITLE = 17
++    private const val GET_RESULTS = 27
++    // IShellItemArray: GetCount 7, GetItemAt 8. IShellItem: GetDisplayName 5.
++    private const val ARRAY_GET_COUNT = 7
++    private const val ARRAY_GET_ITEM_AT = 8
++    private const val ITEM_GET_DISPLAY_NAME = 5
++
++    private const val FOS_PICKFOLDERS = 0x20
++    private const val FOS_FORCEFILESYSTEM = 0x40
++    private const val FOS_ALLOWMULTISELECT = 0x200
++    private const val FOS_PATHMUSTEXIST = 0x800
++    private const val FOS_FILEMUSTEXIST = 0x1000
++    private const val SIGDN_FILESYSPATH = 0x80058000.toInt()
++    private const val ERROR_CANCELLED_HRESULT = 0x800704C7.toInt()
++
++    private fun call(obj: Pointer, index: Int, vararg args: Any?): Int {
++        val vtable = obj.getPointer(0)
++        val function = Function.getFunction(vtable.getPointer(index.toLong() * Native.POINTER_SIZE))
++        return function.invokeInt(arrayOf<Any?>(obj, *args))
++    }
++
++    private fun release(obj: Pointer?) {
++        if (obj != null) runCatching { call(obj, RELEASE) }
++    }
++
++    private fun guid(text: String): Memory {
++        val id = UUID.fromString(text)
++        val memory = Memory(16)
++        memory.setInt(0, (id.mostSignificantBits ushr 32).toInt())
++        memory.setShort(4, (id.mostSignificantBits ushr 16).toShort())
++        memory.setShort(6, id.mostSignificantBits.toShort())
++        for (i in 0 until 8) memory.setByte(8L + i, (id.leastSignificantBits ushr (56 - 8 * i)).toByte())
++        return memory
++    }
++
++    private fun wide(text: String): Memory {
++        val bytes = (text + "\u0000").toByteArray(Charsets.UTF_16LE)
++        return Memory(bytes.size.toLong()).also { it.write(0, bytes, 0, bytes.size) }
++    }
++
++    /**
++     * Shows the picker. Returns the chosen paths, an empty list if cancelled, or null if the dialog
++     * could not be shown at all (so the caller can fall back to something else).
++     */
++    fun pick(folders: Boolean, multi: Boolean, title: String, filterName: String, filterSpec: String): List<File>? {
++        val initialised = ole32.CoInitializeEx(null, 2 /* COINIT_APARTMENTTHREADED */)
++        try {
++            val dialogOut = PointerByReference()
++            val created = ole32.CoCreateInstance(guid(CLSID_FILE_OPEN_DIALOG), null, 1 /* CLSCTX_INPROC_SERVER */, guid(IID_FILE_OPEN_DIALOG), dialogOut)
++            if (created != 0) return null
++            val dialog = dialogOut.value ?: return null
++            try {
++                val current = IntByReference()
++                call(dialog, GET_OPTIONS, current)
++                var options = current.value or FOS_FORCEFILESYSTEM or FOS_PATHMUSTEXIST
++                options = options or if (folders) FOS_PICKFOLDERS else FOS_FILEMUSTEXIST
++                if (multi) options = options or FOS_ALLOWMULTISELECT
++                call(dialog, SET_OPTIONS, options)
++                if (title.isNotEmpty()) call(dialog, SET_TITLE, WString(title))
++                // Kept referenced until after Show: the dialog reads these while it is open.
++                val keep = ArrayList<Memory>()
++                if (!folders && filterSpec.isNotEmpty()) {
++                    val name = wide(filterName).also { keep += it }
++                    val spec = wide(filterSpec).also { keep += it }
++                    val array = Memory(2L * Native.POINTER_SIZE).also { keep += it }
++                    array.setPointer(0, name)
++                    array.setPointer(Native.POINTER_SIZE.toLong(), spec)
++                    call(dialog, SET_FILE_TYPES, 1, array)
++                }
++                val shown = call(dialog, SHOW, null)
++                if (shown == ERROR_CANCELLED_HRESULT) return emptyList()
++                if (shown != 0) return null
++
++                val arrayOut = PointerByReference()
++                if (call(dialog, GET_RESULTS, arrayOut) != 0) return null
++                val items = arrayOut.value ?: return null
++                try {
++                    val count = IntByReference()
++                    call(items, ARRAY_GET_COUNT, count)
++                    val paths = ArrayList<File>()
++                    for (i in 0 until count.value) {
++                        val itemOut = PointerByReference()
++                        if (call(items, ARRAY_GET_ITEM_AT, i, itemOut) != 0) continue
++                        val item = itemOut.value ?: continue
++                        try {
++                            val nameOut = PointerByReference()
++                            if (call(item, ITEM_GET_DISPLAY_NAME, SIGDN_FILESYSPATH, nameOut) == 0) {
++                                val text = nameOut.value
++                                if (text != null) {
++                                    paths += File(text.getWideString(0))
++                                    ole32.CoTaskMemFree(text)
++                                }
++                            }
++                        } finally {
++                            release(item)
++                        }
++                    }
++                    return paths
++                } finally {
++                    release(items)
++                }
++            } finally {
++                release(dialog)
++            }
++        } finally {
++            if (initialised >= 0) ole32.CoUninitialize()
++        }
++    }
++}
+diff --git a/desktop/src/main/resources/picker/OtPicker.cs b/desktop/src/main/resources/picker/OtPicker.cs
+deleted file mode 100644
+index ccf754b..0000000
+--- a/desktop/src/main/resources/picker/OtPicker.cs
++++ /dev/null
+@@ -1,114 +0,0 @@
+-// Windows' modern file and folder picker (IFileOpenDialog), for OuterTune desktop.
+-//
+-// Java's own FileDialog shows the old common dialog, and JFileChooser is drawn by Swing; neither
+-// looks like the picker every other Windows app opens. This is that picker, reached through COM.
+-// Compiled once by PowerShell into the app's data folder and reused - see WindowsPicker.kt.
+-using System;
+-using System.Runtime.InteropServices;
+-using System.Text;
+-
+-public static class OtPicker
+-{
+-    [ComImport, Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7")]
+-    private class FileOpenDialogCoClass { }
+-
+-    [ComImport, Guid("d57c7288-d4ad-4768-be02-9d969532d960"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+-    private interface IFileOpenDialog
+-    {
+-        [PreserveSig] int Show(IntPtr hwndOwner);
+-        void SetFileTypes(uint cFileTypes, [MarshalAs(UnmanagedType.LPArray)] FilterSpec[] rgFilterSpec);
+-        void SetFileTypeIndex(uint iFileType);
+-        void GetFileTypeIndex(out uint piFileType);
+-        void Advise(IntPtr pfde, out uint pdwCookie);
+-        void Unadvise(uint dwCookie);
+-        void SetOptions(uint fos);
+-        void GetOptions(out uint pfos);
+-        void SetDefaultFolder(IShellItem psi);
+-        void SetFolder(IShellItem psi);
+-        void GetFolder(out IShellItem ppsi);
+-        void GetCurrentSelection(out IShellItem ppsi);
+-        void SetFileName([MarshalAs(UnmanagedType.LPWStr)] string pszName);
+-        void GetFileName([MarshalAs(UnmanagedType.LPWStr)] out string pszName);
+-        void SetTitle([MarshalAs(UnmanagedType.LPWStr)] string pszTitle);
+-        void SetOkButtonLabel([MarshalAs(UnmanagedType.LPWStr)] string pszText);
+-        void SetFileNameLabel([MarshalAs(UnmanagedType.LPWStr)] string pszLabel);
+-        void GetResult(out IShellItem ppsi);
+-        void AddPlace(IShellItem psi, int fdap);
+-        void SetDefaultExtension([MarshalAs(UnmanagedType.LPWStr)] string pszDefaultExtension);
+-        void Close(int hr);
+-        void SetClientGuid(ref Guid guid);
+-        void ClearClientData();
+-        void SetFilter(IntPtr pFilter);
+-        void GetResults(out IShellItemArray ppenum);
+-        void GetSelectedItems(out IShellItemArray ppsai);
+-    }
+-
+-    [ComImport, Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+-    private interface IShellItem
+-    {
+-        void BindToHandler(IntPtr pbc, ref Guid bhid, ref Guid riid, out IntPtr ppv);
+-        void GetParent(out IShellItem ppsi);
+-        void GetDisplayName(uint sigdnName, [MarshalAs(UnmanagedType.LPWStr)] out string ppszName);
+-        void GetAttributes(uint sfgaoMask, out uint psfgaoAttribs);
+-        void Compare(IShellItem psi, uint hint, out int piOrder);
+-    }
+-
+-    [ComImport, Guid("b63ea76d-1f85-456f-a19c-48159efa858b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+-    private interface IShellItemArray
+-    {
+-        void BindToHandler(IntPtr pbc, ref Guid bhid, ref Guid riid, out IntPtr ppvOut);
+-        void GetPropertyStore(int flags, ref Guid riid, out IntPtr ppv);
+-        void GetPropertyDescriptionList(IntPtr keyType, ref Guid riid, out IntPtr ppv);
+-        void GetAttributes(int attribFlags, uint sfgaoMask, out uint psfgaoAttribs);
+-        void GetCount(out uint pdwNumItems);
+-        void GetItemAt(uint dwIndex, out IShellItem ppsi);
+-        void EnumItems(out IntPtr ppenumShellItems);
+-    }
+-
+-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+-    private struct FilterSpec
+-    {
+-        [MarshalAs(UnmanagedType.LPWStr)] public string Name;
+-        [MarshalAs(UnmanagedType.LPWStr)] public string Spec;
+-    }
+-
+-    private const uint FOS_PICKFOLDERS = 0x20;
+-    private const uint FOS_FORCEFILESYSTEM = 0x40;
+-    private const uint FOS_ALLOWMULTISELECT = 0x200;
+-    private const uint FOS_PATHMUSTEXIST = 0x800;
+-    private const uint FOS_FILEMUSTEXIST = 0x1000;
+-    private const uint SIGDN_FILESYSPATH = 0x80058000;
+-
+-    /// Shows the picker; returns the chosen paths, one per line, or an empty string if cancelled.
+-    public static string Pick(bool folders, bool multi, string title, string filterName, string filterSpec)
+-    {
+-        var dialog = (IFileOpenDialog)new FileOpenDialogCoClass();
+-        uint options;
+-        dialog.GetOptions(out options);
+-        options |= FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST;
+-        options |= folders ? FOS_PICKFOLDERS : FOS_FILEMUSTEXIST;
+-        if (multi) options |= FOS_ALLOWMULTISELECT;
+-        dialog.SetOptions(options);
+-        if (!string.IsNullOrEmpty(title)) dialog.SetTitle(title);
+-        if (!folders && !string.IsNullOrEmpty(filterSpec))
+-        {
+-            dialog.SetFileTypes(1, new[] { new FilterSpec { Name = filterName, Spec = filterSpec } });
+-        }
+-        if (dialog.Show(IntPtr.Zero) != 0) return "";
+-
+-        IShellItemArray items;
+-        dialog.GetResults(out items);
+-        uint count;
+-        items.GetCount(out count);
+-        var paths = new StringBuilder();
+-        for (uint i = 0; i < count; i++)
+-        {
+-            IShellItem item;
+-            items.GetItemAt(i, out item);
+-            string path;
+-            item.GetDisplayName(SIGDN_FILESYSPATH, out path);
+-            paths.AppendLine(path);
+-        }
+-        return paths.ToString();
+-    }
+-}
+-- 
+2.43.0
+
+
+From ef33d0ad09a861899ebf5cdd55ff434fe1212fd2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 14:19:10 +0800
-Subject: [PATCH 27/28] Windows: real Soulseek client (login, search, download)
+Subject: [PATCH 28/30] Windows: real Soulseek client (login, search, download)
  behind the SoulseekClient interface
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5400,10 +5806,10 @@ Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
  create mode 100644 desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekNetwork.kt
 
 diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
-index d52f49a..5cbf865 100644
+index 4f0dbdb..8c9b691 100644
 --- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
 +++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
-@@ -2018,7 +2018,14 @@ internal fun App(
+@@ -2016,7 +2016,14 @@ internal fun App(
                          },
                      )
                  } else if (searchedFor != null && searchSource == SearchSource.Soulseek) {
@@ -6221,10 +6627,10 @@ index 1aedb8d..07d26ac 100644
 2.43.0
 
 
-From 2f6bce8137b6bc6379e7e96a63d661e35dbbd4e7 Mon Sep 17 00:00:00 2001
+From b1f6a78aa0609aec20d7f81730d55186885aa781 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 22:09:34 +0800
-Subject: [PATCH 28/28] Windows Soulseek: share folders - index, answer
+Subject: [PATCH 29/30] Windows Soulseek: share folders - index, answer
  searches, upload queue
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -6707,6 +7113,175 @@ index 0000000..24140d8
 +        return out
 +    }
 +}
+-- 
+2.43.0
+
+
+From 6f08c194a46a48233f3a6cb90ab82af71bfa97ca Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 22:45:58 +0800
+Subject: [PATCH 30/30] Soulseek: on-screen diagnostics and more logging for
+ empty searches
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../com/dd3boh/outertune/desktop/Soulseek.kt  |  4 ++
+ .../outertune/desktop/SoulseekNetwork.kt      | 41 ++++++++++++++++++-
+ .../dd3boh/outertune/desktop/SoulseekPane.kt  |  4 ++
+ 3 files changed, 48 insertions(+), 1 deletion(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Soulseek.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Soulseek.kt
+index e1dbc7e..d00c0ff 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Soulseek.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Soulseek.kt
+@@ -90,6 +90,9 @@ interface SoulseekClient {
+     /** Asks for [result] to be sent to [into], following its progress. */
+     fun download(result: SoulseekResult, into: File): Flow<SoulseekTransfer>
+ 
++    /** One line on how the last search went on the wire, for working out why one found nothing. */
++    val diagnostics: StateFlow<String>
++
+     /** What is shared with the network. */
+     val shares: StateFlow<ShareStatus>
+ 
+@@ -107,6 +110,7 @@ object UnavailableSoulseekClient : SoulseekClient {
+     override fun disconnect() = Unit
+     override fun search(query: String): Flow<List<SoulseekResult>> = emptyFlow()
+     override fun download(result: SoulseekResult, into: File): Flow<SoulseekTransfer> = emptyFlow()
++    override val diagnostics: StateFlow<String> = MutableStateFlow("")
+     override val shares: StateFlow<ShareStatus> = MutableStateFlow(ShareStatus())
+     override val uploads: StateFlow<UploadStats> = MutableStateFlow(UploadStats())
+     override fun setSharedFolders(folders: List<File>) = Unit
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekNetwork.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekNetwork.kt
+index 4f1386a..90da2d9 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekNetwork.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekNetwork.kt
+@@ -372,6 +372,24 @@ class SoulseekNetwork : SoulseekClient {
+         return conn
+     }
+ 
++    // ---- Diagnostics -------------------------------------------------------------------------
++
++    private val connectRequests = AtomicInteger()
++    private val connectedOut = AtomicInteger()
++    private val failedOut = AtomicInteger()
++    private val incomingCount = AtomicInteger()
++    private val answers = AtomicInteger()
++    private val filesSeen = AtomicInteger()
++    @Volatile private var listenPort = 0
++    private val _diagnostics = MutableStateFlow("")
++    override val diagnostics: StateFlow<String> = _diagnostics
++
++    private fun diag() {
++        _diagnostics.value = "Listening on port $listenPort  ·  ${connectRequests.get()} peers asked us to connect " +
++            "(${connectedOut.get()} reached, ${failedOut.get()} failed)  ·  ${incomingCount.get()} connected to us  ·  " +
++            "${answers.get()} answers, ${filesSeen.get()} files"
++    }
++
+     // ---- Logging -----------------------------------------------------------------------------
+ 
+     private fun log(message: String) {
+@@ -436,6 +454,8 @@ class SoulseekNetwork : SoulseekClient {
+         conn.send(Out().u32(2).u32(port).build())
+         conn.send(Out().u32(28).u32(2).build())
+         conn.send(Out().u32(35).u32(0).u32(0).build())
++        listenPort = port
++        diag()
+         log("listening on $port")
+ 
+         thread(isDaemon = true, name = "soulseek-server") { serverLoop(conn) }
+@@ -493,6 +513,8 @@ class SoulseekNetwork : SoulseekClient {
+                         val port = input.u32().toInt()
+                         val token = input.u32()
+                         log("server: connect to $user ($type) at $ip:$port")
++                        connectRequests.incrementAndGet()
++                        diag()
+                         thread(isDaemon = true, name = "soulseek-pierce") { pierce(user, type, ip, port, token) }
+                     }
+                     26 -> { // someone's search, handed to us by the server
+@@ -534,6 +556,8 @@ class SoulseekNetwork : SoulseekClient {
+             socket.connect(InetSocketAddress(ip, port), 10_000)
+             val conn = Conn(socket)
+             conn.send(Out().u8(0).u32(token).build())
++            connectedOut.incrementAndGet()
++            diag()
+             when (type) {
+                 "P" -> peerLoop(conn, user)
+                 "F" -> fileConnection(conn, null)
+@@ -541,12 +565,17 @@ class SoulseekNetwork : SoulseekClient {
+             }
+         } catch (e: Exception) {
+             log("pierce $user/$type failed: $e")
++            failedOut.incrementAndGet()
++            diag()
+         }
+     }
+ 
+     // ---- Incoming connections ----------------------------------------------------------------
+ 
+     private fun incoming(conn: Conn) {
++        incomingCount.incrementAndGet()
++        diag()
++        log("incoming connection from ${conn.socket.remoteSocketAddress}")
+         try {
+             val frame = conn.readFrame() ?: return conn.close().let { }
+             val input = In(frame)
+@@ -655,7 +684,11 @@ class SoulseekNetwork : SoulseekClient {
+             val input = In(body)
+             val user = input.str()
+             val token = input.u32()
+-            val sink = searches[token] ?: return
++            val sink = searches[token]
++            if (sink == null) {
++                log("answer from $user for token $token, which is not a live search")
++                return
++            }
+             val count = input.u32().toInt()
+             val files = ArrayList<SoulseekResult>(count)
+             val rows = ArrayList<Triple<String, Long, Map<Int, Int>>>()
+@@ -683,6 +716,10 @@ class SoulseekNetwork : SoulseekClient {
+                     uploadSpeed = speed,
+                 )
+             }
++            answers.incrementAndGet()
++            filesSeen.addAndGet(files.size)
++            if (answers.get() <= 5) log("answer from $user: ${files.size} files")
++            diag()
+             sink(files)
+         } catch (e: Exception) {
+             log("search response: $e")
+@@ -704,6 +741,8 @@ class SoulseekNetwork : SoulseekClient {
+             }
+         }
+         log("search \"$query\" token $token")
++        connectRequests.set(0); connectedOut.set(0); failedOut.set(0); incomingCount.set(0); answers.set(0); filesSeen.set(0)
++        diag()
+         conn.send(Out().u32(26).u32(token).str(query).build())
+         launch {
+             delay(SEARCH_SECONDS * 1000L)
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
+index 664a25c..b0b66c6 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
+@@ -71,6 +71,7 @@ fun SoulseekPane(
+             ?: settings.localFolders.lines().firstOrNull { it.isNotBlank() }?.let { java.io.File(it, "Soulseek") }
+             ?: java.io.File(System.getProperty("user.home"), "Music/Soulseek")
+     }
++    val diagnostics by client.diagnostics.collectAsState()
+     val shareStatus by client.shares.collectAsState()
+     val uploadStats by client.uploads.collectAsState()
+     val shareDirs = settings.soulseekShareDirs.lines().filter { it.isNotBlank() }
+@@ -170,6 +171,9 @@ fun SoulseekPane(
+                 }
+             }
+         }
++        if (hasLogin && state is SoulseekState.Connected && diagnostics.isNotBlank()) {
++            Text(diagnostics, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
++        }
+         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+         if (hasLogin && state !is SoulseekState.Unavailable) {
+             val sideA = rememberLazyListState()
 -- 
 2.43.0
 
