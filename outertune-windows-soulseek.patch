@@ -1,7 +1,7 @@
 From 998347b636c46256294e03d224e08a67d55c80e2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:05:03 +0800
-Subject: [PATCH 01/30] Lyrics: YouLy+ (LyricsPlus) and LRCLIB word-synced
+Subject: [PATCH 01/31] Lyrics: YouLy+ (LyricsPlus) and LRCLIB word-synced
  providers, cleaned search title
 
 Shared modules: LRCLIB's Lyricsfile reader, the LyricsPlus client, BetterLyrics host fallback
@@ -766,7 +766,7 @@ index 35e4ca2..2ab36fe 100644
 From e095323119b0b6d35f9ab009c525a033019d70d1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:06:25 +0800
-Subject: [PATCH 02/30] Cloud playlists: make a playlist on the YouTube Music
+Subject: [PATCH 02/31] Cloud playlists: make a playlist on the YouTube Music
  account, kept in step from here
 
 A playlist can be made on the account from the New playlist and Add to playlist dialogs
@@ -1196,7 +1196,7 @@ index 9056d86..d39f56e 100644
 From d03e43b854f329715fa116c0e77828ac582215c7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:53:33 +0800
-Subject: [PATCH 03/30] Cloud playlists: send a dragged song's new place to the
+Subject: [PATCH 03/31] Cloud playlists: send a dragged song's new place to the
  account
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1265,7 +1265,7 @@ index 52aaf60..21edc39 100644
 From d92bf3d5cdceb3dd3e367645d73b46fa600faa42 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:59:10 +0800
-Subject: [PATCH 04/30] Playlists: lock and unlock; handles are drawn only
+Subject: [PATCH 04/31] Playlists: lock and unlock; handles are drawn only
  while unlocked
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1422,7 +1422,7 @@ index 28bec89..4638796 100644
 From f3734536006fa77483a1d82cde747f5a678f9b16 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 22:06:25 +0800
-Subject: [PATCH 05/30] Precache the next N songs, with a slider under Settings
+Subject: [PATCH 05/31] Precache the next N songs, with a slider under Settings
  > Experimental (default 2)
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1643,7 +1643,7 @@ index ca78f91..c3058dd 100644
 From 6ee8e8c58ed662a5d77547f075167e9442dc8488 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 22:20:34 +0800
-Subject: [PATCH 06/30] Hold the next button to preview the next song, with
+Subject: [PATCH 06/31] Hold the next button to preview the next song, with
  optional label
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1958,7 +1958,7 @@ index c3058dd..ed477c4 100644
 From 81c8cf84bc6015cfd7e2eaabdaadc3b8a497cfa3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:21:48 +0800
-Subject: [PATCH 07/30] Previewing label: above the title, centred over
+Subject: [PATCH 07/31] Previewing label: above the title, centred over
  play/pause
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -2027,7 +2027,7 @@ index 7dfd71d..f6edc99 100644
 From 87ff111251a3a87d7d3582f27ba9bf68396d9aa5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:44:31 +0800
-Subject: [PATCH 08/30] Preview label: a small translucent Previewing pill,
+Subject: [PATCH 08/31] Preview label: a small translucent Previewing pill,
  like the lyrics-type tag
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -2124,7 +2124,7 @@ index f6edc99..5186d19 100644
 From 5c325cce6f9fb49001fdde73b5bd1235893202d1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:49:53 +0800
-Subject: [PATCH 09/30] Mini player lyrics follow the Fade/Sweep setting
+Subject: [PATCH 09/31] Mini player lyrics follow the Fade/Sweep setting
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -2280,7 +2280,7 @@ index a614ff2..e6cec83 100644
 From 28bbe970f7ff39b3a49e893120afb010cae042ec Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:58:39 +0800
-Subject: [PATCH 10/30] Liquid glass for the desktop player: controls, queue
+Subject: [PATCH 10/31] Liquid glass for the desktop player: controls, queue
  and equaliser cards, with switches and intensity
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -2787,7 +2787,7 @@ index ed477c4..0fedc6c 100644
 From 327820f4da8c2d7226d0d4125fe609c868a66ce4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 11:10:07 +0800
-Subject: [PATCH 11/30] Glass: fix outline imports; glass for the search fields
+Subject: [PATCH 11/31] Glass: fix outline imports; glass for the search fields
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -2957,7 +2957,7 @@ index 0fedc6c..8a8bd64 100644
 From a6d5ef3e1b1552f17d13ac8b8ac3ea0d22af0cad Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 11:21:08 +0800
-Subject: [PATCH 12/30] Glass: draw outlines through drawPath
+Subject: [PATCH 12/31] Glass: draw outlines through drawPath
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -3019,7 +3019,7 @@ index 5d188ee..ddda43f 100644
 From ac5e8d7a68e35760f1beeeafc0e1a45c305c9fa1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 11:21:00 +0800
-Subject: [PATCH 13/30] Glass: queue back to normal; search fields get a
+Subject: [PATCH 13/31] Glass: queue back to normal; search fields get a
  clearly visible lit-glass look
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3154,7 +3154,7 @@ index 8a8bd64..c7a658a 100644
 From ed35c2c1026522e92345cfa6a45f72848fc3bec3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 11:31:14 +0800
-Subject: [PATCH 14/30] Tray popup: sits a little lower; drop the Show
+Subject: [PATCH 14/31] Tray popup: sits a little lower; drop the Show
  OuterTune row
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3204,7 +3204,7 @@ index 2076d4c..657f65d 100644
 From 4ec8f1aecfd6323a6ff57883f6750da77aa8b4d3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 17:21:46 +0800
-Subject: [PATCH 15/30] Equaliser: bass and treble dials wait for the equaliser
+Subject: [PATCH 15/31] Equaliser: bass and treble dials wait for the equaliser
  instead of switching it on; balance stays independent
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3257,7 +3257,7 @@ index e43451f..2313fdd 100644
 From e6f80291e5dc0d3d1ecddc8a548cc48d8bce8f31 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 19:14:51 +0800
-Subject: [PATCH 16/30] Windows: high frequency restoration (harmonic exciter
+Subject: [PATCH 16/31] Windows: high frequency restoration (harmonic exciter
  port)
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3558,7 +3558,7 @@ index c7a658a..19a67f4 100644
 From 2d167f9cba69984e6e14c4d1ebb88a9dd9c924c3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 09:14:29 +0800
-Subject: [PATCH 17/30] Windows: Like and Sleep timer in the player menu; drop
+Subject: [PATCH 17/31] Windows: Like and Sleep timer in the player menu; drop
  stray ( after artist bio
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3641,7 +3641,7 @@ index 748ac66..452c9a4 100644
 From a0a114ec5e8d77f46347be3242350f618741053f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 09:21:02 +0800
-Subject: [PATCH 18/30] Windows: player menu skips buttons already on the row
+Subject: [PATCH 18/31] Windows: player menu skips buttons already on the row
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -3737,7 +3737,7 @@ index 452c9a4..51e6264 100644
 From 0a62b890c3df0fb2ca00a986a5048ed87c1bab57 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 17:24:43 +0800
-Subject: [PATCH 19/30] Windows: import playlists from M3U, CSV or text
+Subject: [PATCH 19/31] Windows: import playlists from M3U, CSV or text
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -4124,7 +4124,7 @@ index 733a955..bd0948a 100644
 From c0ed424dfe3789bc7be49f3bc346f7df2f4a5e1c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 17:40:21 +0800
-Subject: [PATCH 20/30] Windows media card: always commit the update, thumbnail
+Subject: [PATCH 20/31] Windows media card: always commit the update, thumbnail
  failures can't blank it, resend once, log failures
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -4201,7 +4201,7 @@ index 8f8d49c..3f04f6b 100644
 From 3d19ef53d4d4f398d5dd361a1ae3b591eef12d8a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 22:14:53 +0800
-Subject: [PATCH 21/30] Tray popup: height for one menu row, no blank space
+Subject: [PATCH 21/31] Tray popup: height for one menu row, no blank space
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -4226,7 +4226,7 @@ index 657f65d..71cac98 100644
 From 83851d0bb229dbbc3f45252da8361c6ebee2d724 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 12:04:39 +0800
-Subject: [PATCH 22/30] Windows equaliser: per-band frequency, Q and filter
+Subject: [PATCH 22/31] Windows equaliser: per-band frequency, Q and filter
  type (adds low/high-pass); tempo and pitch follow colour-by-value
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -4559,7 +4559,7 @@ index 3628189..ad908ab 100644
 From b0ea42177a345b29db1fd54358408839895d3e9c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 20:26:29 +0800
-Subject: [PATCH 23/30] Windows EQ editor: wheel on frequency/Q sliders; Q
+Subject: [PATCH 23/31] Windows EQ editor: wheel on frequency/Q sliders; Q
  colour green at 1.0 (log scale)
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -4630,7 +4630,7 @@ index f10dabc..c35428e 100644
 From e6b724f4ea354d8ba74b66671aaeb206a464d1bc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 12:40:57 +0800
-Subject: [PATCH 24/30] Windows: search source button (YouTube Music / Library
+Subject: [PATCH 24/31] Windows: search source button (YouTube Music / Library
  / Soulseek) and Soulseek client groundwork
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5110,7 +5110,7 @@ index 0000000..4617559
 From aa17aceeecbb1b98c53ad95fdd8a270404aadbff Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 12:44:52 +0800
-Subject: [PATCH 25/30] Soulseek search: Songs/Albums/Artists views and quality
+Subject: [PATCH 25/31] Soulseek search: Songs/Albums/Artists views and quality
  filters over the results
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5338,7 +5338,7 @@ index 4617559..1aedb8d 100644
 From c168ef7f3d50ba9b3de191bd893da75346f40eb0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 14:20:54 +0800
-Subject: [PATCH 26/30] Fix: declare the Soulseek source reset after the tab
+Subject: [PATCH 26/31] Fix: declare the Soulseek source reset after the tab
  state it reads
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5385,7 +5385,7 @@ index 2d1bad1..d52f49a 100644
 From ff1a517881b4a3305ec0a4049bdbd61543542c44 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 22:42:46 +0800
-Subject: [PATCH 27/30] Windows: file picker calls the system dialog directly
+Subject: [PATCH 27/31] Windows: file picker calls the system dialog directly
  through JNA - no PowerShell window
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5791,7 +5791,7 @@ index ccf754b..0000000
 From ef33d0ad09a861899ebf5cdd55ff434fe1212fd2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 14:19:10 +0800
-Subject: [PATCH 28/30] Windows: real Soulseek client (login, search, download)
+Subject: [PATCH 28/31] Windows: real Soulseek client (login, search, download)
  behind the SoulseekClient interface
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -6630,7 +6630,7 @@ index 1aedb8d..07d26ac 100644
 From b1f6a78aa0609aec20d7f81730d55186885aa781 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 22:09:34 +0800
-Subject: [PATCH 29/30] Windows Soulseek: share folders - index, answer
+Subject: [PATCH 29/31] Windows Soulseek: share folders - index, answer
  searches, upload queue
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -7120,7 +7120,7 @@ index 0000000..24140d8
 From 6f08c194a46a48233f3a6cb90ab82af71bfa97ca Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 22:45:58 +0800
-Subject: [PATCH 30/30] Soulseek: on-screen diagnostics and more logging for
+Subject: [PATCH 30/31] Soulseek: on-screen diagnostics and more logging for
  empty searches
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -7282,6 +7282,428 @@ index 664a25c..b0b66c6 100644
          error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
          if (hasLogin && state !is SoulseekState.Unavailable) {
              val sideA = rememberLazyListState()
+-- 
+2.43.0
+
+
+From 40470df68732a4a2c2e9d7f9e07cb3ff390f86c2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 18:30:01 +0800
+Subject: [PATCH 31/31] Windows Soulseek: download queue page (queue, progress,
+ speed, cancel, retry, show in folder)
+
+Downloads now go through a queue of three at a time; the rest wait. A Downloads tab in the
+Soulseek pane lists running, waiting and finished downloads.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../com/dd3boh/outertune/desktop/Soulseek.kt  | 148 +++++++++++++--
+ .../desktop/SoulseekDownloadsPane.kt          | 170 ++++++++++++++++++
+ .../dd3boh/outertune/desktop/SoulseekPane.kt  |  20 ++-
+ 3 files changed, 327 insertions(+), 11 deletions(-)
+ create mode 100644 desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekDownloadsPane.kt
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Soulseek.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Soulseek.kt
+index d00c0ff..714eecd 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Soulseek.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Soulseek.kt
+@@ -62,6 +62,9 @@ sealed interface SoulseekState {
+ 
+ /** How far a download has got. */
+ sealed interface SoulseekTransfer {
++    /** Held back by our own queue: too many downloads are running for it to start yet. */
++    data object Waiting : SoulseekTransfer
++    /** Asked of the other user, who has not started sending: they have it in their queue. */
+     data object Queued : SoulseekTransfer
+     data class Running(val doneBytes: Long, val totalBytes: Long) : SoulseekTransfer
+     data class Done(val file: File) : SoulseekTransfer
+@@ -121,29 +124,154 @@ object Soulseek {
+     val client: SoulseekClient = SoulseekNetwork()
+ }
+ 
++/** One download in the list: the file, where it goes, and how it stands. */
++data class SoulseekDownload(
++    val key: String,
++    val result: SoulseekResult,
++    val into: File,
++    val state: SoulseekTransfer,
++    val addedAt: Long,
++    val finishedAt: Long? = null,
++    /** Bytes a second, smoothed; only meaningful while it is running. */
++    val bytesPerSecond: Long = 0,
++)
++
+ /**
+- * Downloads in progress, kept apart from any screen so they carry on when you leave the search.
++ * Downloads, kept apart from any screen so they carry on when you leave the search.
+  * Keyed by user and path - the same file from the same user is one download.
++ *
++ * This is also the queue: at most [MAX_ACTIVE] go to the network at once and the rest wait here
++ * ([SoulseekTransfer.Waiting]), starting in the order they were added as others finish. That is
++ * separate from the queue on the other user's side, which a started download may still sit in
++ * ([SoulseekTransfer.Queued]) until they have a slot for it.
+  */
+ object SoulseekDownloads {
++    const val MAX_ACTIVE = 3
++
+     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
++    private val lock = Any()
++    private val jobs = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
++    private val callbacks = java.util.concurrent.ConcurrentHashMap<String, (File) -> Unit>()
++
++    private val _entries = MutableStateFlow<List<SoulseekDownload>>(emptyList())
++    val entries: StateFlow<List<SoulseekDownload>> = _entries
++
+     private val _transfers = MutableStateFlow<Map<String, SoulseekTransfer>>(emptyMap())
++    /** The same, as just the state by key, for the search results' buttons. */
+     val transfers: StateFlow<Map<String, SoulseekTransfer>> = _transfers
+ 
+     fun key(result: SoulseekResult) = result.user + "|" + result.path
+ 
++    private fun publish(list: List<SoulseekDownload>) {
++        _entries.value = list
++        _transfers.value = list.associate { it.key to it.state }
++    }
++
++    private fun update(key: String, change: (SoulseekDownload) -> SoulseekDownload) = synchronized(lock) {
++        publish(_entries.value.map { if (it.key == key) change(it) else it })
++    }
++
++    /** Adds [result] to the queue (or puts a finished or failed one back on it). */
+     fun start(result: SoulseekResult, into: File, onDone: (File) -> Unit) {
+         val key = key(result)
+-        val now = _transfers.value[key]
+-        if (now is SoulseekTransfer.Queued || now is SoulseekTransfer.Running) return
+-        _transfers.value = _transfers.value + (key to SoulseekTransfer.Queued)
+-        scope.launch {
+-            Soulseek.client.download(result, into)
+-                .catch { _transfers.value = _transfers.value + (key to SoulseekTransfer.Failed(it.message ?: "Failed.")) }
+-                .collect {
+-                    _transfers.value = _transfers.value + (key to it)
+-                    if (it is SoulseekTransfer.Done) onDone(it.file)
++        synchronized(lock) {
++            val existing = _entries.value.firstOrNull { it.key == key }
++            if (existing != null && (existing.state is SoulseekTransfer.Waiting || existing.state is SoulseekTransfer.Queued || existing.state is SoulseekTransfer.Running)) return
++            callbacks[key] = onDone
++            val fresh = SoulseekDownload(key, result, into, SoulseekTransfer.Waiting, System.currentTimeMillis())
++            publish(if (existing == null) _entries.value + fresh else _entries.value.map { if (it.key == key) fresh else it })
++        }
++        pump()
++    }
++
++    /** Stops a download, running or waiting; it stays in the list as cancelled. */
++    fun cancel(key: String) {
++        jobs.remove(key)?.cancel()
++        update(key) {
++            if (it.state is SoulseekTransfer.Done) it
++            else it.copy(state = SoulseekTransfer.Failed("Cancelled"), finishedAt = System.currentTimeMillis(), bytesPerSecond = 0)
++        }
++        pump()
++    }
++
++    /** Puts a failed or cancelled download back on the queue. */
++    fun retry(key: String) {
++        synchronized(lock) {
++            publish(_entries.value.map {
++                if (it.key == key && it.state is SoulseekTransfer.Failed) {
++                    it.copy(state = SoulseekTransfer.Waiting, finishedAt = null, bytesPerSecond = 0, addedAt = System.currentTimeMillis())
++                } else it
++            })
++        }
++        pump()
++    }
++
++    fun retryFailed() {
++        _entries.value.filter { it.state is SoulseekTransfer.Failed }.forEach { retry(it.key) }
++    }
++
++    /** Takes it off the list, stopping it first if it is still going. */
++    fun remove(key: String) {
++        jobs.remove(key)?.cancel()
++        callbacks.remove(key)
++        synchronized(lock) { publish(_entries.value.filter { it.key != key }) }
++        pump()
++    }
++
++    fun clearFinished() {
++        val done = _entries.value.filter { it.state is SoulseekTransfer.Done || it.state is SoulseekTransfer.Failed }
++        done.forEach { callbacks.remove(it.key) }
++        synchronized(lock) { publish(_entries.value.filter { it !in done }) }
++    }
++
++    /** Starts waiting downloads while there is room. */
++    private fun pump() {
++        while (true) {
++            val next = synchronized(lock) {
++                if (jobs.size >= MAX_ACTIVE) return
++                _entries.value.firstOrNull { it.state is SoulseekTransfer.Waiting && it.key !in jobs }
++                    ?.let { entry ->
++                        val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) { run(entry) }
++                        jobs[entry.key] = job
++                        publish(_entries.value.map { if (it.key == entry.key) it.copy(state = SoulseekTransfer.Queued) else it })
++                        job
++                    }
++            } ?: return
++            next.start()
++        }
++    }
++
++    private suspend fun run(entry: SoulseekDownload) {
++        val key = entry.key
++        var lastDone = 0L
++        var lastAt = System.currentTimeMillis()
++        var speed = 0L
++        try {
++            Soulseek.client.download(entry.result, entry.into)
++                .catch { e ->
++                    update(key) { it.copy(state = SoulseekTransfer.Failed(e.message ?: "Failed."), finishedAt = System.currentTimeMillis(), bytesPerSecond = 0) }
++                }
++                .collect { t ->
++                    val now = System.currentTimeMillis()
++                    if (t is SoulseekTransfer.Running && now - lastAt >= 1000) {
++                        val inst = (t.doneBytes - lastDone) * 1000 / (now - lastAt)
++                        speed = if (speed == 0L) inst else (speed + inst) / 2
++                        lastDone = t.doneBytes
++                        lastAt = now
++                    }
++                    val finished = t is SoulseekTransfer.Done || t is SoulseekTransfer.Failed
++                    update(key) { it.copy(state = t, finishedAt = if (finished) now else null, bytesPerSecond = if (t is SoulseekTransfer.Running) speed else 0) }
++                    if (t is SoulseekTransfer.Done) callbacks[key]?.invoke(t.file)
+                 }
++            // The network closed the stream without saying how it ended.
++            update(key) {
++                if (it.state is SoulseekTransfer.Queued || it.state is SoulseekTransfer.Running) {
++                    it.copy(state = SoulseekTransfer.Failed("Stopped"), finishedAt = System.currentTimeMillis(), bytesPerSecond = 0)
++                } else it
++            }
++        } finally {
++            jobs.remove(key)
++            pump()
+         }
+     }
+ }
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekDownloadsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekDownloadsPane.kt
+new file mode 100644
+index 0000000..abe4320
+--- /dev/null
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekDownloadsPane.kt
+@@ -0,0 +1,170 @@
++/*
++ * Copyright (C) 2026 OuterTune Project
++ *
++ * SPDX-License-Identifier: GPL-3.0
++ */
++
++package com.dd3boh.outertune.desktop
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.items
++import androidx.compose.material3.LinearProgressIndicator
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++
++/**
++ * The Soulseek download queue: what is coming down now, what is waiting its turn, and what has
++ * finished or failed. The queue itself is [SoulseekDownloads]; this only shows it.
++ */
++@Composable
++fun SoulseekDownloadsPane(modifier: Modifier = Modifier) {
++    val entries by SoulseekDownloads.entries.collectAsState()
++    val uploads by Soulseek.client.uploads.collectAsState()
++
++    val running = entries.filter { it.state is SoulseekTransfer.Running }
++    val waiting = entries.filter { it.state is SoulseekTransfer.Waiting || it.state is SoulseekTransfer.Queued }
++    val finished = entries.filter { it.state is SoulseekTransfer.Done || it.state is SoulseekTransfer.Failed }
++        .sortedByDescending { it.finishedAt ?: 0L }
++    val failed = finished.count { it.state is SoulseekTransfer.Failed }
++    val totalSpeed = running.sumOf { it.bytesPerSecond }
++
++    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
++        Text(
++            buildList {
++                add("${running.size} downloading")
++                add("${waiting.size} waiting")
++                add("${finished.size - failed} finished")
++                if (failed > 0) add("$failed failed")
++                if (totalSpeed > 0) add(slSpeed(totalSpeed))
++            }.joinToString("  ·  "),
++            style = MaterialTheme.typography.labelLarge,
++            color = MaterialTheme.colorScheme.onSurfaceVariant,
++        )
++        Text(
++            "Up to ${SoulseekDownloads.MAX_ACTIVE} files download at once; the rest wait here. " +
++                "Uploads: ${uploads.active} sending, ${uploads.queued} waiting, ${uploads.done} sent.",
++            style = MaterialTheme.typography.bodySmall,
++            color = MaterialTheme.colorScheme.onSurfaceVariant,
++        )
++        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
++            TextButton(enabled = failed > 0, onClick = { SoulseekDownloads.retryFailed() }) { Text("Retry failed") }
++            TextButton(enabled = finished.isNotEmpty(), onClick = { SoulseekDownloads.clearFinished() }) { Text("Clear finished") }
++        }
++
++        if (entries.isEmpty()) {
++            Text(
++                "Nothing downloading. Download a song or an album from a Soulseek search and it will show up here.",
++                style = MaterialTheme.typography.bodyMedium,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++            )
++        }
++        LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth()) {
++            if (running.isNotEmpty()) {
++                item(key = "h-running") { SectionTitle("Downloading") }
++                items(running, key = { it.key }) { DownloadRow(it) }
++            }
++            if (waiting.isNotEmpty()) {
++                item(key = "h-waiting") { SectionTitle("Waiting") }
++                items(waiting, key = { it.key }) { DownloadRow(it) }
++            }
++            if (finished.isNotEmpty()) {
++                item(key = "h-finished") { SectionTitle("Finished") }
++                items(finished, key = { it.key }) { DownloadRow(it) }
++            }
++        }
++    }
++}
++
++@Composable
++private fun SectionTitle(text: String) {
++    Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
++}
++
++@Composable
++private fun DownloadRow(d: SoulseekDownload) {
++    val state = d.state
++    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
++        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
++            Text(d.result.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
++            Text(
++                listOfNotNull(
++                    d.result.user,
++                    d.result.folder.takeIf { it.isNotBlank() },
++                    slBytes(d.result.sizeBytes),
++                ).joinToString("  ·  "),
++                maxLines = 1,
++                overflow = TextOverflow.Ellipsis,
++                style = MaterialTheme.typography.bodySmall,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++            )
++            when (state) {
++                is SoulseekTransfer.Running -> {
++                    val fraction = if (state.totalBytes > 0) (state.doneBytes.toFloat() / state.totalBytes).coerceIn(0f, 1f) else 0f
++                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
++                    val left = if (d.bytesPerSecond > 0 && state.totalBytes > state.doneBytes) {
++                        "  ·  " + slEta((state.totalBytes - state.doneBytes) / d.bytesPerSecond) + " left"
++                    } else ""
++                    Text(
++                        "${(fraction * 100).toInt()}%  ·  ${slBytes(state.doneBytes)} of ${slBytes(state.totalBytes)}" +
++                            (if (d.bytesPerSecond > 0) "  ·  ${slSpeed(d.bytesPerSecond)}" else "") + left,
++                        style = MaterialTheme.typography.bodySmall,
++                    )
++                }
++                SoulseekTransfer.Queued -> Text(
++                    "Asked ${d.result.user} for it - waiting for them to have a free slot" +
++                        if (d.result.queueLength > 0) " (their queue was ${d.result.queueLength} when found)" else "",
++                    style = MaterialTheme.typography.bodySmall,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant,
++                )
++                SoulseekTransfer.Waiting -> Text(
++                    "Waiting for a download slot",
++                    style = MaterialTheme.typography.bodySmall,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant,
++                )
++                is SoulseekTransfer.Done -> Text("Saved to ${state.file.parent ?: state.file.path}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
++                is SoulseekTransfer.Failed -> Text(state.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
++            }
++        }
++        when (state) {
++            is SoulseekTransfer.Running, SoulseekTransfer.Queued, SoulseekTransfer.Waiting ->
++                TextButton(onClick = { SoulseekDownloads.cancel(d.key) }) { Text("Cancel") }
++            is SoulseekTransfer.Done -> {
++                TextButton(onClick = { runCatching { java.awt.Desktop.getDesktop().open(state.file.parentFile) } }) { Text("Show") }
++                TextButton(onClick = { SoulseekDownloads.remove(d.key) }) { Text("Remove") }
++            }
++            is SoulseekTransfer.Failed -> {
++                TextButton(onClick = { SoulseekDownloads.retry(d.key) }) { Text("Retry") }
++                TextButton(onClick = { SoulseekDownloads.remove(d.key) }) { Text("Remove") }
++            }
++        }
++    }
++}
++
++private fun slBytes(b: Long): String = when {
++    b >= 1_073_741_824L -> "%.2f GB".format(b / 1_073_741_824.0)
++    b >= 1_048_576L -> "%.1f MB".format(b / 1_048_576.0)
++    b >= 1024L -> "%.0f KB".format(b / 1024.0)
++    else -> "$b B"
++}
++
++private fun slSpeed(bytesPerSecond: Long) = slBytes(bytesPerSecond) + "/s"
++
++private fun slEta(seconds: Long): String = when {
++    seconds >= 3600 -> "%d:%02d:%02d".format(seconds / 3600, seconds % 3600 / 60, seconds % 60)
++    else -> "%d:%02d".format(seconds / 60, seconds % 60)
++}
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
+index b0b66c6..3806fb5 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
+@@ -98,6 +98,23 @@ fun SoulseekPane(
+     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+         Text("Soulseek", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+ 
++        // Search, or the download queue.
++        var showDownloads by remember { mutableStateOf(false) }
++        val queued by SoulseekDownloads.entries.collectAsState()
++        val busy = queued.count { it.state is SoulseekTransfer.Running || it.state is SoulseekTransfer.Waiting || it.state is SoulseekTransfer.Queued }
++        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++            FilterChip(selected = !showDownloads, onClick = { showDownloads = false }, label = { Text("Search") })
++            FilterChip(
++                selected = showDownloads,
++                onClick = { showDownloads = true },
++                label = { Text(if (busy > 0) "Downloads ($busy)" else "Downloads") },
++            )
++        }
++        if (showDownloads) {
++            SoulseekDownloadsPane(modifier = Modifier.weight(1f))
++            return@Column
++        }
++
+         var user by remember(settings.soulseekUser) { mutableStateOf(settings.soulseekUser) }
+         var password by remember(settings.soulseekPassword) { mutableStateOf(settings.soulseekPassword) }
+         if (!hasLogin) {
+@@ -227,7 +244,7 @@ fun SoulseekPane(
+                     ResultRow(
+                         action = when {
+                             states.all { it is SoulseekTransfer.Done } -> "Downloaded"
+-                            states.any { it is SoulseekTransfer.Queued || it is SoulseekTransfer.Running } -> "Downloading"
++                            states.any { it is SoulseekTransfer.Waiting || it is SoulseekTransfer.Queued || it is SoulseekTransfer.Running } -> "Downloading"
+                             else -> "Download all"
+                         },
+                         onAction = {
+@@ -263,6 +280,7 @@ fun SoulseekPane(
+ 
+ private fun downloadLabel(t: SoulseekTransfer?) = when (t) {
+     null -> "Download"
++    SoulseekTransfer.Waiting -> "Waiting"
+     SoulseekTransfer.Queued -> "Queued"
+     is SoulseekTransfer.Running -> if (t.totalBytes > 0) "${(t.doneBytes * 100 / t.totalBytes)}%" else "Downloading"
+     is SoulseekTransfer.Done -> "Downloaded"
 -- 
 2.43.0
 
