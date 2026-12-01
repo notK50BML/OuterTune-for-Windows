@@ -1,7 +1,7 @@
 From 998347b636c46256294e03d224e08a67d55c80e2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:05:03 +0800
-Subject: [PATCH 01/36] Lyrics: YouLy+ (LyricsPlus) and LRCLIB word-synced
+Subject: [PATCH 01/37] Lyrics: YouLy+ (LyricsPlus) and LRCLIB word-synced
  providers, cleaned search title
 
 Shared modules: LRCLIB's Lyricsfile reader, the LyricsPlus client, BetterLyrics host fallback
@@ -766,7 +766,7 @@ index 35e4ca2..2ab36fe 100644
 From e095323119b0b6d35f9ab009c525a033019d70d1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:06:25 +0800
-Subject: [PATCH 02/36] Cloud playlists: make a playlist on the YouTube Music
+Subject: [PATCH 02/37] Cloud playlists: make a playlist on the YouTube Music
  account, kept in step from here
 
 A playlist can be made on the account from the New playlist and Add to playlist dialogs
@@ -1196,7 +1196,7 @@ index 9056d86..d39f56e 100644
 From d03e43b854f329715fa116c0e77828ac582215c7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:53:33 +0800
-Subject: [PATCH 03/36] Cloud playlists: send a dragged song's new place to the
+Subject: [PATCH 03/37] Cloud playlists: send a dragged song's new place to the
  account
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1265,7 +1265,7 @@ index 52aaf60..21edc39 100644
 From d92bf3d5cdceb3dd3e367645d73b46fa600faa42 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:59:10 +0800
-Subject: [PATCH 04/36] Playlists: lock and unlock; handles are drawn only
+Subject: [PATCH 04/37] Playlists: lock and unlock; handles are drawn only
  while unlocked
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1422,7 +1422,7 @@ index 28bec89..4638796 100644
 From f3734536006fa77483a1d82cde747f5a678f9b16 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 22:06:25 +0800
-Subject: [PATCH 05/36] Precache the next N songs, with a slider under Settings
+Subject: [PATCH 05/37] Precache the next N songs, with a slider under Settings
  > Experimental (default 2)
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1643,7 +1643,7 @@ index ca78f91..c3058dd 100644
 From 6ee8e8c58ed662a5d77547f075167e9442dc8488 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 22:20:34 +0800
-Subject: [PATCH 06/36] Hold the next button to preview the next song, with
+Subject: [PATCH 06/37] Hold the next button to preview the next song, with
  optional label
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1958,7 +1958,7 @@ index c3058dd..ed477c4 100644
 From 81c8cf84bc6015cfd7e2eaabdaadc3b8a497cfa3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:21:48 +0800
-Subject: [PATCH 07/36] Previewing label: above the title, centred over
+Subject: [PATCH 07/37] Previewing label: above the title, centred over
  play/pause
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -2027,7 +2027,7 @@ index 7dfd71d..f6edc99 100644
 From 87ff111251a3a87d7d3582f27ba9bf68396d9aa5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:44:31 +0800
-Subject: [PATCH 08/36] Preview label: a small translucent Previewing pill,
+Subject: [PATCH 08/37] Preview label: a small translucent Previewing pill,
  like the lyrics-type tag
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -2124,7 +2124,7 @@ index f6edc99..5186d19 100644
 From 5c325cce6f9fb49001fdde73b5bd1235893202d1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:49:53 +0800
-Subject: [PATCH 09/36] Mini player lyrics follow the Fade/Sweep setting
+Subject: [PATCH 09/37] Mini player lyrics follow the Fade/Sweep setting
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -2280,7 +2280,7 @@ index a614ff2..e6cec83 100644
 From 28bbe970f7ff39b3a49e893120afb010cae042ec Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:58:39 +0800
-Subject: [PATCH 10/36] Liquid glass for the desktop player: controls, queue
+Subject: [PATCH 10/37] Liquid glass for the desktop player: controls, queue
  and equaliser cards, with switches and intensity
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -2787,7 +2787,7 @@ index ed477c4..0fedc6c 100644
 From 327820f4da8c2d7226d0d4125fe609c868a66ce4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 11:10:07 +0800
-Subject: [PATCH 11/36] Glass: fix outline imports; glass for the search fields
+Subject: [PATCH 11/37] Glass: fix outline imports; glass for the search fields
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -2957,7 +2957,7 @@ index 0fedc6c..8a8bd64 100644
 From a6d5ef3e1b1552f17d13ac8b8ac3ea0d22af0cad Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 11:21:08 +0800
-Subject: [PATCH 12/36] Glass: draw outlines through drawPath
+Subject: [PATCH 12/37] Glass: draw outlines through drawPath
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -3019,7 +3019,7 @@ index 5d188ee..ddda43f 100644
 From ac5e8d7a68e35760f1beeeafc0e1a45c305c9fa1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 11:21:00 +0800
-Subject: [PATCH 13/36] Glass: queue back to normal; search fields get a
+Subject: [PATCH 13/37] Glass: queue back to normal; search fields get a
  clearly visible lit-glass look
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3154,7 +3154,7 @@ index 8a8bd64..c7a658a 100644
 From ed35c2c1026522e92345cfa6a45f72848fc3bec3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 11:31:14 +0800
-Subject: [PATCH 14/36] Tray popup: sits a little lower; drop the Show
+Subject: [PATCH 14/37] Tray popup: sits a little lower; drop the Show
  OuterTune row
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3204,7 +3204,7 @@ index 2076d4c..657f65d 100644
 From 4ec8f1aecfd6323a6ff57883f6750da77aa8b4d3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 17:21:46 +0800
-Subject: [PATCH 15/36] Equaliser: bass and treble dials wait for the equaliser
+Subject: [PATCH 15/37] Equaliser: bass and treble dials wait for the equaliser
  instead of switching it on; balance stays independent
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3257,7 +3257,7 @@ index e43451f..2313fdd 100644
 From e6f80291e5dc0d3d1ecddc8a548cc48d8bce8f31 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 19:14:51 +0800
-Subject: [PATCH 16/36] Windows: high frequency restoration (harmonic exciter
+Subject: [PATCH 16/37] Windows: high frequency restoration (harmonic exciter
  port)
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3558,7 +3558,7 @@ index c7a658a..19a67f4 100644
 From 2d167f9cba69984e6e14c4d1ebb88a9dd9c924c3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 09:14:29 +0800
-Subject: [PATCH 17/36] Windows: Like and Sleep timer in the player menu; drop
+Subject: [PATCH 17/37] Windows: Like and Sleep timer in the player menu; drop
  stray ( after artist bio
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3641,7 +3641,7 @@ index 748ac66..452c9a4 100644
 From a0a114ec5e8d77f46347be3242350f618741053f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 09:21:02 +0800
-Subject: [PATCH 18/36] Windows: player menu skips buttons already on the row
+Subject: [PATCH 18/37] Windows: player menu skips buttons already on the row
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -3737,7 +3737,7 @@ index 452c9a4..51e6264 100644
 From 0a62b890c3df0fb2ca00a986a5048ed87c1bab57 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 17:24:43 +0800
-Subject: [PATCH 19/36] Windows: import playlists from M3U, CSV or text
+Subject: [PATCH 19/37] Windows: import playlists from M3U, CSV or text
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -4124,7 +4124,7 @@ index 733a955..bd0948a 100644
 From c0ed424dfe3789bc7be49f3bc346f7df2f4a5e1c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 17:40:21 +0800
-Subject: [PATCH 20/36] Windows media card: always commit the update, thumbnail
+Subject: [PATCH 20/37] Windows media card: always commit the update, thumbnail
  failures can't blank it, resend once, log failures
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -4201,7 +4201,7 @@ index 8f8d49c..3f04f6b 100644
 From 3d19ef53d4d4f398d5dd361a1ae3b591eef12d8a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 22:14:53 +0800
-Subject: [PATCH 21/36] Tray popup: height for one menu row, no blank space
+Subject: [PATCH 21/37] Tray popup: height for one menu row, no blank space
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -4226,7 +4226,7 @@ index 657f65d..71cac98 100644
 From 83851d0bb229dbbc3f45252da8361c6ebee2d724 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 12:04:39 +0800
-Subject: [PATCH 22/36] Windows equaliser: per-band frequency, Q and filter
+Subject: [PATCH 22/37] Windows equaliser: per-band frequency, Q and filter
  type (adds low/high-pass); tempo and pitch follow colour-by-value
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -4559,7 +4559,7 @@ index 3628189..ad908ab 100644
 From b0ea42177a345b29db1fd54358408839895d3e9c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 20:26:29 +0800
-Subject: [PATCH 23/36] Windows EQ editor: wheel on frequency/Q sliders; Q
+Subject: [PATCH 23/37] Windows EQ editor: wheel on frequency/Q sliders; Q
  colour green at 1.0 (log scale)
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -4630,7 +4630,7 @@ index f10dabc..c35428e 100644
 From e6b724f4ea354d8ba74b66671aaeb206a464d1bc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 12:40:57 +0800
-Subject: [PATCH 24/36] Windows: search source button (YouTube Music / Library
+Subject: [PATCH 24/37] Windows: search source button (YouTube Music / Library
  / Soulseek) and Soulseek client groundwork
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5110,7 +5110,7 @@ index 0000000..4617559
 From aa17aceeecbb1b98c53ad95fdd8a270404aadbff Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 12:44:52 +0800
-Subject: [PATCH 25/36] Soulseek search: Songs/Albums/Artists views and quality
+Subject: [PATCH 25/37] Soulseek search: Songs/Albums/Artists views and quality
  filters over the results
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5338,7 +5338,7 @@ index 4617559..1aedb8d 100644
 From c168ef7f3d50ba9b3de191bd893da75346f40eb0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 14:20:54 +0800
-Subject: [PATCH 26/36] Fix: declare the Soulseek source reset after the tab
+Subject: [PATCH 26/37] Fix: declare the Soulseek source reset after the tab
  state it reads
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5385,7 +5385,7 @@ index 2d1bad1..d52f49a 100644
 From ff1a517881b4a3305ec0a4049bdbd61543542c44 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 22:42:46 +0800
-Subject: [PATCH 27/36] Windows: file picker calls the system dialog directly
+Subject: [PATCH 27/37] Windows: file picker calls the system dialog directly
  through JNA - no PowerShell window
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5791,7 +5791,7 @@ index ccf754b..0000000
 From ef33d0ad09a861899ebf5cdd55ff434fe1212fd2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 14:19:10 +0800
-Subject: [PATCH 28/36] Windows: real Soulseek client (login, search, download)
+Subject: [PATCH 28/37] Windows: real Soulseek client (login, search, download)
  behind the SoulseekClient interface
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -6630,7 +6630,7 @@ index 1aedb8d..07d26ac 100644
 From b1f6a78aa0609aec20d7f81730d55186885aa781 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 22:09:34 +0800
-Subject: [PATCH 29/36] Windows Soulseek: share folders - index, answer
+Subject: [PATCH 29/37] Windows Soulseek: share folders - index, answer
  searches, upload queue
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -7120,7 +7120,7 @@ index 0000000..24140d8
 From 6f08c194a46a48233f3a6cb90ab82af71bfa97ca Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 22:45:58 +0800
-Subject: [PATCH 30/36] Soulseek: on-screen diagnostics and more logging for
+Subject: [PATCH 30/37] Soulseek: on-screen diagnostics and more logging for
  empty searches
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -7289,7 +7289,7 @@ index 664a25c..b0b66c6 100644
 From 40470df68732a4a2c2e9d7f9e07cb3ff390f86c2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 18:30:01 +0800
-Subject: [PATCH 31/36] Windows Soulseek: download queue page (queue, progress,
+Subject: [PATCH 31/37] Windows Soulseek: download queue page (queue, progress,
  speed, cancel, retry, show in folder)
 
 Downloads now go through a queue of three at a time; the rest wait. A Downloads tab in the
@@ -7711,7 +7711,7 @@ index b0b66c6..3806fb5 100644
 From 1944a49f013412296a2ef003acf3b55b7f3c5bee Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 21:01:34 +0800
-Subject: [PATCH 32/36] Soulseek: use containsKey on the jobs map
+Subject: [PATCH 32/37] Soulseek: use containsKey on the jobs map
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -7739,7 +7739,7 @@ index 714eecd..72677b8 100644
 From 8fc891809a62ffe31d33e9005940e2b0ea29101f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 22:41:09 +0800
-Subject: [PATCH 33/36] Discord: use the OuterTune application ID
+Subject: [PATCH 33/37] Discord: use the OuterTune application ID
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -7766,7 +7766,7 @@ index ed3fa96..1b8bc40 100644
 From 1f5250e6d2a5eb24fbf87a54537cb699ce45d9a3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 09:27:31 +0800
-Subject: [PATCH 34/36] Soulseek: run on Sonora's protocol layer (vendored,
+Subject: [PATCH 34/37] Soulseek: run on Sonora's protocol layer (vendored,
  AGPL-3.0)
 
 Vendors dev.sonora.protocol from devansharora18/sonora, a pure-JVM Soulseek client that was
@@ -12032,7 +12032,7 @@ index 0000000..977be87
 From ba25b40315f11d5b271c8265564e7555e225d61f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 18:36:42 +0800
-Subject: [PATCH 35/36] Windows Soulseek: tab, sort pill, speeds, clearer free
+Subject: [PATCH 35/37] Windows Soulseek: tab, sort pill, speeds, clearer free
  slot, auto-clear
 
 Ports this round's Android additions:
@@ -12426,7 +12426,7 @@ index 3806fb5..55db0ae 100644
 From 777dd883a0baccd46d2fb396f7b1522addd0f147 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 1 Dec 2026 10:52:41 +0800
-Subject: [PATCH 36/36] Soulseek (Windows): UPnP port mapping, persisted
+Subject: [PATCH 36/37] Soulseek (Windows): UPnP port mapping, persisted
  download queue, resumable partial downloads
 
 - UpnpPortMapper (pure JVM IGD client): SSDP discovery, AddPortMapping with lease and renewal, external IP check, CGNAT warning, removed on disconnect; setting soulseek.upnp (default on) and a status line with an on/off button in the Soulseek pane.
@@ -13209,6 +13209,284 @@ index 1ba7c01..21b9e34 100644
      private val claimed = AtomicBoolean(false)
  
      @Volatile
+-- 
+2.43.0
+
+
+From aa1b27d49deb9c967461189b304478a1ef62d853 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 12:21:02 +0800
+Subject: [PATCH 37/37] Windows: auto-reconnect, connect-at-start,
+ show-password button, download liked songs automatically
+
+- Soulseek reconnects by itself (backing off to once a minute) when 'Connect automatically', shared folders or downloads want it; cut-off downloads resume afterwards. Not retried after a rejected login.
+- 'Connect automatically' switch in the Soulseek pane; signs in at start for it.
+- Show/Hide button on the Soulseek password field.
+- Settings > Player > Download liked songs automatically.
+
+Not run on Windows.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../com/dd3boh/outertune/desktop/Main.kt      | 23 +++++++++++-
+ .../com/dd3boh/outertune/desktop/Settings.kt  |  6 +++
+ .../dd3boh/outertune/desktop/SettingsPane.kt  |  8 ++++
+ .../com/dd3boh/outertune/desktop/Soulseek.kt  | 23 +++++++++++-
+ .../dd3boh/outertune/desktop/SoulseekPane.kt  | 15 +++++++-
+ .../outertune/desktop/SoulseekSonora.kt       | 37 ++++++++++++++++++-
+ 6 files changed, 108 insertions(+), 4 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+index 9175dbd..6e10fc0 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+@@ -588,7 +588,13 @@ internal fun App(
+             val folders = settings.localFolders.lines().filter { it.isNotBlank() }
+             if (folders.isNotEmpty()) scope.launch { LocalMusic.scan(folders.map { java.io.File(it) }, library) }
+         }
+-        if (SoulseekDownloads.hasWaiting() && settings.soulseekUser.isNotBlank() && settings.soulseekPassword.isNotBlank()) {
++        Soulseek.client.setReconnectPolicy {
++            settings.soulseekAutoConnect || settings.soulseekShareDirs.isNotBlank() || SoulseekDownloads.hasWaiting() ||
++                SoulseekDownloads.entries.value.any { it.state is SoulseekTransfer.Queued || it.state is SoulseekTransfer.Running }
++        }
++        if ((settings.soulseekAutoConnect || settings.soulseekShareDirs.isNotBlank() || SoulseekDownloads.hasWaiting()) &&
++            settings.soulseekUser.isNotBlank() && settings.soulseekPassword.isNotBlank()
++        ) {
+             Soulseek.client.connect(settings.soulseekUser, settings.soulseekPassword)
+         }
+     }
+@@ -1107,6 +1113,21 @@ internal fun App(
+     fun likeAndPush(song: StoredSong) {
+         library.toggleLiked(song)
+         val nowLiked = library.isLiked(song.id)
++        // "Download liked songs automatically": a like downloads it, the same as its Download button.
++        if (nowLiked && settings.likedAutoDownload && song.id !in downloadedIds && song.id !in downloadingIds &&
++            !song.id.contains(':') && !song.id.contains('/') && !song.id.contains('\\')
++        ) {
++            downloadingIds = downloadingIds + song.id
++            scope.launch {
++                try {
++                    downloadLimiter.run { player.download(song.id) }
++                        .also { if (it.isSuccess) ArtworkCache.keepForOffline(song.thumbnail) }
++                    downloadedIds = withContext(Dispatchers.IO) { library.downloads.ids().toSet() }
++                } finally {
++                    downloadingIds = downloadingIds - song.id
++                }
++            }
++        }
+         // Offered back for a few seconds - see the bar above the player.
+         unlikedRecently = if (nowLiked) unlikedRecently.filterNot { it.id == song.id } else unlikedRecently + song
+         // Read only (Settings > Account and sync > Sync mode): a like here stays here. Sent a minute
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt
+index 9b56b34..2561b21 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt
+@@ -378,6 +378,12 @@ class Settings(private val store: SettingsStore) {
+     /** Ask the router to open our Soulseek port (UPnP) so other users can reach us. */
+     var soulseekUpnp by bool("soulseek.upnp", true)
+ 
++    /** Sign in to Soulseek when the app starts, and again by itself if the connection is lost. */
++    var soulseekAutoConnect by bool("soulseek.autoConnect", false)
++
++    /** Download a song as soon as it is liked. */
++    var likedAutoDownload by bool("player.likedAutoDownload", false)
++
+     /** Whether local files are looked at all. Off means the folders below are simply not read. */
+     var localEnabled by bool("local.enabled", true)
+ 
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
+index 19a67f4..e51bec5 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
+@@ -150,6 +150,7 @@ internal val SETTING_ENTRIES = listOf(
+     SettingEntry("Visualiser", SettingsCategory.Appearance, "spectrum bars visualizer"),
+ 
+     SettingEntry("Audio quality", SettingsCategory.Player, "bitrate high low streaming"),
++    SettingEntry("Download liked songs automatically", SettingsCategory.Player, "auto download like liked offline"),
+     SettingEntry("Audio normalisation", SettingsCategory.Player, "loudness volume normalize normalization"),
+     SettingEntry("Skip songs that cannot play", SettingsCategory.Player, "error skip unavailable"),
+     SettingEntry("Count a play after", SettingsCategory.Player, "minimum playback duration history stats"),
+@@ -702,6 +703,13 @@ private fun PlayerSettings(settings: Settings) {
+             description = { if (it == AudioUpscaling.Off) "Rebuilds the top of the range lossy streaming removes, by generating harmonics of what is left. Lossless and Opus are untouched." else "" },
+             onSelect = { settings.audioUpscaling = it },
+         )
++        SettingSwitch(
++            title = "Download liked songs automatically",
++            subtitle = "Liking a song also downloads it. Songs you already liked are not downloaded.",
++            checked = settings.likedAutoDownload,
++            onCheckedChange = { settings.likedAutoDownload = it },
++            icon = OuterTuneIcons.download,
++        )
+         SettingSwitch(
+             title = "Audio normalisation",
+             subtitle = "Evens out volume between songs, only ever turning down.",
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Soulseek.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Soulseek.kt
+index ffc12ab..be58771 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Soulseek.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Soulseek.kt
+@@ -116,6 +116,12 @@ interface SoulseekClient {
+     /** Throws away the half-downloaded file kept for [result] so a retry resumes from it. */
+     fun discardPartial(result: SoulseekResult) {}
+ 
++    /**
++     * Tells the client when a lost connection should be re-established by itself: [wants] is asked
++     * each time, so it can follow settings and the download queue.
++     */
++    fun setReconnectPolicy(wants: () -> Boolean) {}
++
+     /** Whether to ask the router (UPnP) to open our listening port. Applies from the next connection, or at once if connected. */
+     fun setUpnpEnabled(enabled: Boolean)
+ }
+@@ -194,7 +200,22 @@ object SoulseekDownloads {
+ 
+     init {
+         // Downloads wait for the network: restored ones start as soon as we are signed in.
+-        scope.launch { Soulseek.client.state.collect { if (it is SoulseekState.Connected) pump() } }
++        scope.launch {
++            var lostAt = 0L
++            Soulseek.client.state.collect { state ->
++                if (state is SoulseekState.Failed && state.message.startsWith("Lost")) lostAt = System.currentTimeMillis()
++                if (state is SoulseekState.Connected) {
++                    // Downloads cut off by a lost connection carry on from their partial files.
++                    if (lostAt != 0L) {
++                        _entries.value
++                            .filter { it.state is SoulseekTransfer.Failed && (it.state as SoulseekTransfer.Failed).message != "Cancelled" && (it.finishedAt ?: 0L) >= lostAt - 5_000 }
++                            .forEach { retry(it.key) }
++                        lostAt = 0L
++                    }
++                    pump()
++                }
++            }
++        }
+     }
+ 
+     /** Writes the unfinished downloads out when the list's shape changes (not on every progress tick). */
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
+index d31e604..4f7c238 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
+@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.OutlinedTextField
+ import androidx.compose.material3.Text
++import androidx.compose.material3.Switch
+ import androidx.compose.material3.TextButton
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+@@ -140,9 +141,12 @@ fun SoulseekPane(
+             )
+             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                 OutlinedTextField(user, { user = it }, label = { Text("Username") }, singleLine = true, modifier = Modifier.typingField())
++                var showPassword by remember { mutableStateOf(false) }
+                 OutlinedTextField(
+                     password, { password = it }, label = { Text("Password") }, singleLine = true,
+-                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.typingField(),
++                    visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
++                    trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") } },
++                    modifier = Modifier.typingField(),
+                 )
+             }
+             Button(
+@@ -215,6 +219,15 @@ fun SoulseekPane(
+                     Text(if (settings.soulseekUpnp) "Turn UPnP off" else "Turn UPnP on")
+                 }
+             }
++            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
++                Text(
++                    "Connect automatically: sign in at start, and again if the connection drops.",
++                    style = MaterialTheme.typography.bodySmall,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant,
++                    modifier = Modifier.weight(1f),
++                )
++                Switch(checked = settings.soulseekAutoConnect, onCheckedChange = { settings.soulseekAutoConnect = it })
++            }
+         }
+         if (hasLogin && state is SoulseekState.Connected && diagnostics.isNotBlank()) {
+             Text(diagnostics, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekSonora.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekSonora.kt
+index 51eb8ca..c18263e 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekSonora.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekSonora.kt
+@@ -126,6 +126,8 @@ class SonoraSoulseekClient : SoulseekClient {
+     override suspend fun connect(user: String, password: String) {
+         if (_state.value is SoulseekState.Connecting || _state.value is SoulseekState.Connected) return
+         closing = false
++        rejected = false
++        lastLogin = user to password
+         scope.launch { sweepPartials() }
+         _state.value = SoulseekState.Connecting
+         val result = withContext(Dispatchers.IO) { runCatching { signIn(user, password) } }
+@@ -139,6 +141,7 @@ class SonoraSoulseekClient : SoulseekClient {
+                 },
+             )
+         }
++        if (_state.value is SoulseekState.Failed) scheduleReconnect(10_000)
+     }
+ 
+     private fun signIn(user: String, password: String): SoulseekState {
+@@ -161,6 +164,8 @@ class SonoraSoulseekClient : SoulseekClient {
+                 SoulseekState.Connected(user)
+             }
+             is LoginResponse.Rejected -> {
++                // Trying again would not change the answer.
++                rejected = true
+                 next.close()
+                 log("login rejected: ${response.reason} ${response.detail ?: ""}")
+                 SoulseekState.Failed(
+@@ -190,7 +195,8 @@ class SonoraSoulseekClient : SoulseekClient {
+                     runCatching { session?.close() }
+                     session = null
+                     stopUpnp()
+-                    _state.value = SoulseekState.Failed("Lost the connection to Soulseek. Connect again to continue.")
++                    _state.value = SoulseekState.Failed("Lost the connection to Soulseek.")
++                    scheduleReconnect(5_000)
+                 }
+             },
+             uploadListener = object : UploadListener {
+@@ -209,6 +215,34 @@ class SonoraSoulseekClient : SoulseekClient {
+         return next
+     }
+ 
++    @Volatile private var wantsConnection: () -> Boolean = { false }
++    @Volatile private var lastLogin: Pair<String, String>? = null
++    @Volatile private var rejected = false
++    private var reconnectJob: kotlinx.coroutines.Job? = null
++
++    override fun setReconnectPolicy(wants: () -> Boolean) {
++        wantsConnection = wants
++    }
++
++    /** Signs in again by itself while the app is meant to be connected; retries back off to once a minute. */
++    private fun scheduleReconnect(firstDelayMs: Long) {
++        val login = lastLogin ?: return
++        if (closing || rejected) return
++        if (reconnectJob?.isActive == true) return
++        reconnectJob = scope.launch {
++            var wait = firstDelayMs
++            while (!closing && !rejected) {
++                if (!runCatching { wantsConnection() }.getOrDefault(false)) return@launch
++                delay(wait)
++                if (closing || _state.value is SoulseekState.Connected || _state.value is SoulseekState.Connecting) return@launch
++                log("reconnecting")
++                connect(login.first, login.second)
++                if (_state.value is SoulseekState.Connected) return@launch
++                wait = minOf(wait * 2, 60_000L)
++            }
++        }
++    }
++
+     override fun setUpnpEnabled(enabled: Boolean) {
+         if (enabled == upnpEnabled) return
+         upnpEnabled = enabled
+@@ -251,6 +285,7 @@ class SonoraSoulseekClient : SoulseekClient {
+ 
+     override fun disconnect() {
+         closing = true
++        reconnectJob?.cancel()
+         runCatching { session?.close() }
+         session = null
+         stopUpnp()
 -- 
 2.43.0
 
