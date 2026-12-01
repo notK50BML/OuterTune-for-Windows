@@ -1,7 +1,7 @@
 From 998347b636c46256294e03d224e08a67d55c80e2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:05:03 +0800
-Subject: [PATCH 01/37] Lyrics: YouLy+ (LyricsPlus) and LRCLIB word-synced
+Subject: [PATCH 01/41] Lyrics: YouLy+ (LyricsPlus) and LRCLIB word-synced
  providers, cleaned search title
 
 Shared modules: LRCLIB's Lyricsfile reader, the LyricsPlus client, BetterLyrics host fallback
@@ -766,7 +766,7 @@ index 35e4ca2..2ab36fe 100644
 From e095323119b0b6d35f9ab009c525a033019d70d1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:06:25 +0800
-Subject: [PATCH 02/37] Cloud playlists: make a playlist on the YouTube Music
+Subject: [PATCH 02/41] Cloud playlists: make a playlist on the YouTube Music
  account, kept in step from here
 
 A playlist can be made on the account from the New playlist and Add to playlist dialogs
@@ -1196,7 +1196,7 @@ index 9056d86..d39f56e 100644
 From d03e43b854f329715fa116c0e77828ac582215c7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:53:33 +0800
-Subject: [PATCH 03/37] Cloud playlists: send a dragged song's new place to the
+Subject: [PATCH 03/41] Cloud playlists: send a dragged song's new place to the
  account
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1265,7 +1265,7 @@ index 52aaf60..21edc39 100644
 From d92bf3d5cdceb3dd3e367645d73b46fa600faa42 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:59:10 +0800
-Subject: [PATCH 04/37] Playlists: lock and unlock; handles are drawn only
+Subject: [PATCH 04/41] Playlists: lock and unlock; handles are drawn only
  while unlocked
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1422,7 +1422,7 @@ index 28bec89..4638796 100644
 From f3734536006fa77483a1d82cde747f5a678f9b16 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 22:06:25 +0800
-Subject: [PATCH 05/37] Precache the next N songs, with a slider under Settings
+Subject: [PATCH 05/41] Precache the next N songs, with a slider under Settings
  > Experimental (default 2)
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1643,7 +1643,7 @@ index ca78f91..c3058dd 100644
 From 6ee8e8c58ed662a5d77547f075167e9442dc8488 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 22:20:34 +0800
-Subject: [PATCH 06/37] Hold the next button to preview the next song, with
+Subject: [PATCH 06/41] Hold the next button to preview the next song, with
  optional label
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -1958,7 +1958,7 @@ index c3058dd..ed477c4 100644
 From 81c8cf84bc6015cfd7e2eaabdaadc3b8a497cfa3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:21:48 +0800
-Subject: [PATCH 07/37] Previewing label: above the title, centred over
+Subject: [PATCH 07/41] Previewing label: above the title, centred over
  play/pause
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -2027,7 +2027,7 @@ index 7dfd71d..f6edc99 100644
 From 87ff111251a3a87d7d3582f27ba9bf68396d9aa5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:44:31 +0800
-Subject: [PATCH 08/37] Preview label: a small translucent Previewing pill,
+Subject: [PATCH 08/41] Preview label: a small translucent Previewing pill,
  like the lyrics-type tag
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -2124,7 +2124,7 @@ index f6edc99..5186d19 100644
 From 5c325cce6f9fb49001fdde73b5bd1235893202d1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:49:53 +0800
-Subject: [PATCH 09/37] Mini player lyrics follow the Fade/Sweep setting
+Subject: [PATCH 09/41] Mini player lyrics follow the Fade/Sweep setting
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -2280,7 +2280,7 @@ index a614ff2..e6cec83 100644
 From 28bbe970f7ff39b3a49e893120afb010cae042ec Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:58:39 +0800
-Subject: [PATCH 10/37] Liquid glass for the desktop player: controls, queue
+Subject: [PATCH 10/41] Liquid glass for the desktop player: controls, queue
  and equaliser cards, with switches and intensity
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -2787,7 +2787,7 @@ index ed477c4..0fedc6c 100644
 From 327820f4da8c2d7226d0d4125fe609c868a66ce4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 11:10:07 +0800
-Subject: [PATCH 11/37] Glass: fix outline imports; glass for the search fields
+Subject: [PATCH 11/41] Glass: fix outline imports; glass for the search fields
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -2957,7 +2957,7 @@ index 0fedc6c..8a8bd64 100644
 From a6d5ef3e1b1552f17d13ac8b8ac3ea0d22af0cad Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 11:21:08 +0800
-Subject: [PATCH 12/37] Glass: draw outlines through drawPath
+Subject: [PATCH 12/41] Glass: draw outlines through drawPath
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -3019,7 +3019,7 @@ index 5d188ee..ddda43f 100644
 From ac5e8d7a68e35760f1beeeafc0e1a45c305c9fa1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 11:21:00 +0800
-Subject: [PATCH 13/37] Glass: queue back to normal; search fields get a
+Subject: [PATCH 13/41] Glass: queue back to normal; search fields get a
  clearly visible lit-glass look
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3154,7 +3154,7 @@ index 8a8bd64..c7a658a 100644
 From ed35c2c1026522e92345cfa6a45f72848fc3bec3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 11:31:14 +0800
-Subject: [PATCH 14/37] Tray popup: sits a little lower; drop the Show
+Subject: [PATCH 14/41] Tray popup: sits a little lower; drop the Show
  OuterTune row
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3204,7 +3204,7 @@ index 2076d4c..657f65d 100644
 From 4ec8f1aecfd6323a6ff57883f6750da77aa8b4d3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 17:21:46 +0800
-Subject: [PATCH 15/37] Equaliser: bass and treble dials wait for the equaliser
+Subject: [PATCH 15/41] Equaliser: bass and treble dials wait for the equaliser
  instead of switching it on; balance stays independent
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3257,7 +3257,7 @@ index e43451f..2313fdd 100644
 From e6f80291e5dc0d3d1ecddc8a548cc48d8bce8f31 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 19:14:51 +0800
-Subject: [PATCH 16/37] Windows: high frequency restoration (harmonic exciter
+Subject: [PATCH 16/41] Windows: high frequency restoration (harmonic exciter
  port)
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3558,7 +3558,7 @@ index c7a658a..19a67f4 100644
 From 2d167f9cba69984e6e14c4d1ebb88a9dd9c924c3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 09:14:29 +0800
-Subject: [PATCH 17/37] Windows: Like and Sleep timer in the player menu; drop
+Subject: [PATCH 17/41] Windows: Like and Sleep timer in the player menu; drop
  stray ( after artist bio
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -3641,7 +3641,7 @@ index 748ac66..452c9a4 100644
 From a0a114ec5e8d77f46347be3242350f618741053f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 09:21:02 +0800
-Subject: [PATCH 18/37] Windows: player menu skips buttons already on the row
+Subject: [PATCH 18/41] Windows: player menu skips buttons already on the row
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -3737,7 +3737,7 @@ index 452c9a4..51e6264 100644
 From 0a62b890c3df0fb2ca00a986a5048ed87c1bab57 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 17:24:43 +0800
-Subject: [PATCH 19/37] Windows: import playlists from M3U, CSV or text
+Subject: [PATCH 19/41] Windows: import playlists from M3U, CSV or text
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -4124,7 +4124,7 @@ index 733a955..bd0948a 100644
 From c0ed424dfe3789bc7be49f3bc346f7df2f4a5e1c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 17:40:21 +0800
-Subject: [PATCH 20/37] Windows media card: always commit the update, thumbnail
+Subject: [PATCH 20/41] Windows media card: always commit the update, thumbnail
  failures can't blank it, resend once, log failures
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -4201,7 +4201,7 @@ index 8f8d49c..3f04f6b 100644
 From 3d19ef53d4d4f398d5dd361a1ae3b591eef12d8a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 22:14:53 +0800
-Subject: [PATCH 21/37] Tray popup: height for one menu row, no blank space
+Subject: [PATCH 21/41] Tray popup: height for one menu row, no blank space
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -4226,7 +4226,7 @@ index 657f65d..71cac98 100644
 From 83851d0bb229dbbc3f45252da8361c6ebee2d724 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 12:04:39 +0800
-Subject: [PATCH 22/37] Windows equaliser: per-band frequency, Q and filter
+Subject: [PATCH 22/41] Windows equaliser: per-band frequency, Q and filter
  type (adds low/high-pass); tempo and pitch follow colour-by-value
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -4559,7 +4559,7 @@ index 3628189..ad908ab 100644
 From b0ea42177a345b29db1fd54358408839895d3e9c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 20:26:29 +0800
-Subject: [PATCH 23/37] Windows EQ editor: wheel on frequency/Q sliders; Q
+Subject: [PATCH 23/41] Windows EQ editor: wheel on frequency/Q sliders; Q
  colour green at 1.0 (log scale)
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -4630,7 +4630,7 @@ index f10dabc..c35428e 100644
 From e6b724f4ea354d8ba74b66671aaeb206a464d1bc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 12:40:57 +0800
-Subject: [PATCH 24/37] Windows: search source button (YouTube Music / Library
+Subject: [PATCH 24/41] Windows: search source button (YouTube Music / Library
  / Soulseek) and Soulseek client groundwork
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5110,7 +5110,7 @@ index 0000000..4617559
 From aa17aceeecbb1b98c53ad95fdd8a270404aadbff Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 12:44:52 +0800
-Subject: [PATCH 25/37] Soulseek search: Songs/Albums/Artists views and quality
+Subject: [PATCH 25/41] Soulseek search: Songs/Albums/Artists views and quality
  filters over the results
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5338,7 +5338,7 @@ index 4617559..1aedb8d 100644
 From c168ef7f3d50ba9b3de191bd893da75346f40eb0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 14:20:54 +0800
-Subject: [PATCH 26/37] Fix: declare the Soulseek source reset after the tab
+Subject: [PATCH 26/41] Fix: declare the Soulseek source reset after the tab
  state it reads
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5385,7 +5385,7 @@ index 2d1bad1..d52f49a 100644
 From ff1a517881b4a3305ec0a4049bdbd61543542c44 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 22:42:46 +0800
-Subject: [PATCH 27/37] Windows: file picker calls the system dialog directly
+Subject: [PATCH 27/41] Windows: file picker calls the system dialog directly
  through JNA - no PowerShell window
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -5791,7 +5791,7 @@ index ccf754b..0000000
 From ef33d0ad09a861899ebf5cdd55ff434fe1212fd2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 14:19:10 +0800
-Subject: [PATCH 28/37] Windows: real Soulseek client (login, search, download)
+Subject: [PATCH 28/41] Windows: real Soulseek client (login, search, download)
  behind the SoulseekClient interface
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -6630,7 +6630,7 @@ index 1aedb8d..07d26ac 100644
 From b1f6a78aa0609aec20d7f81730d55186885aa781 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 22:09:34 +0800
-Subject: [PATCH 29/37] Windows Soulseek: share folders - index, answer
+Subject: [PATCH 29/41] Windows Soulseek: share folders - index, answer
  searches, upload queue
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -7120,7 +7120,7 @@ index 0000000..24140d8
 From 6f08c194a46a48233f3a6cb90ab82af71bfa97ca Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 22:45:58 +0800
-Subject: [PATCH 30/37] Soulseek: on-screen diagnostics and more logging for
+Subject: [PATCH 30/41] Soulseek: on-screen diagnostics and more logging for
  empty searches
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -7289,7 +7289,7 @@ index 664a25c..b0b66c6 100644
 From 40470df68732a4a2c2e9d7f9e07cb3ff390f86c2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 18:30:01 +0800
-Subject: [PATCH 31/37] Windows Soulseek: download queue page (queue, progress,
+Subject: [PATCH 31/41] Windows Soulseek: download queue page (queue, progress,
  speed, cancel, retry, show in folder)
 
 Downloads now go through a queue of three at a time; the rest wait. A Downloads tab in the
@@ -7711,7 +7711,7 @@ index b0b66c6..3806fb5 100644
 From 1944a49f013412296a2ef003acf3b55b7f3c5bee Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 21:01:34 +0800
-Subject: [PATCH 32/37] Soulseek: use containsKey on the jobs map
+Subject: [PATCH 32/41] Soulseek: use containsKey on the jobs map
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -7739,7 +7739,7 @@ index 714eecd..72677b8 100644
 From 8fc891809a62ffe31d33e9005940e2b0ea29101f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 22:41:09 +0800
-Subject: [PATCH 33/37] Discord: use the OuterTune application ID
+Subject: [PATCH 33/41] Discord: use the OuterTune application ID
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
@@ -7766,7 +7766,7 @@ index ed3fa96..1b8bc40 100644
 From 1f5250e6d2a5eb24fbf87a54537cb699ce45d9a3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 09:27:31 +0800
-Subject: [PATCH 34/37] Soulseek: run on Sonora's protocol layer (vendored,
+Subject: [PATCH 34/41] Soulseek: run on Sonora's protocol layer (vendored,
  AGPL-3.0)
 
 Vendors dev.sonora.protocol from devansharora18/sonora, a pure-JVM Soulseek client that was
@@ -12032,7 +12032,7 @@ index 0000000..977be87
 From ba25b40315f11d5b271c8265564e7555e225d61f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 18:36:42 +0800
-Subject: [PATCH 35/37] Windows Soulseek: tab, sort pill, speeds, clearer free
+Subject: [PATCH 35/41] Windows Soulseek: tab, sort pill, speeds, clearer free
  slot, auto-clear
 
 Ports this round's Android additions:
@@ -12426,7 +12426,7 @@ index 3806fb5..55db0ae 100644
 From 777dd883a0baccd46d2fb396f7b1522addd0f147 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 1 Dec 2026 10:52:41 +0800
-Subject: [PATCH 36/37] Soulseek (Windows): UPnP port mapping, persisted
+Subject: [PATCH 36/41] Soulseek (Windows): UPnP port mapping, persisted
  download queue, resumable partial downloads
 
 - UpnpPortMapper (pure JVM IGD client): SSDP discovery, AddPortMapping with lease and renewal, external IP check, CGNAT warning, removed on disconnect; setting soulseek.upnp (default on) and a status line with an on/off button in the Soulseek pane.
@@ -13216,7 +13216,7 @@ index 1ba7c01..21b9e34 100644
 From aa1b27d49deb9c967461189b304478a1ef62d853 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 1 Dec 2026 12:21:02 +0800
-Subject: [PATCH 37/37] Windows: auto-reconnect, connect-at-start,
+Subject: [PATCH 37/41] Windows: auto-reconnect, connect-at-start,
  show-password button, download liked songs automatically
 
 - Soulseek reconnects by itself (backing off to once a minute) when 'Connect automatically', shared folders or downloads want it; cut-off downloads resume afterwards. Not retried after a rejected login.
@@ -13490,11 +13490,12 @@ index 51eb8ca..c18263e 100644
 -- 
 2.43.0
 
-From aed2d0bcce7c59b1f4a0250084d96d39183eda9a Mon Sep 17 00:00:00 2001
+
+From a47e5002e4667688577230831eb688bb25bd82bb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 1 Dec 2026 12:00:00 +0800
-Subject: [PATCH 38/38] Windows Soulseek: remove the old SoulseekNetwork client; it
- no longer compiles
+Subject: [PATCH 38/41] Windows Soulseek: remove the old SoulseekNetwork
+ client; it no longer compiles
 
 [PATCH 34] switched the app to SonoraSoulseekClient but left the hand-written
 SoulseekNetwork.kt behind, unused. [PATCH 36] then added two abstract members
@@ -14402,6 +14403,1065 @@ index 90da2d9..0000000
 -        }
 -    }
 -}
+-- 
+2.43.0
+
+
+From d31e535ec86d5cb011dd14dfdd72a85f0536eb75 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 16:33:58 +0800
+Subject: [PATCH 39/41] Windows Soulseek: show where a search is lost; ping;
+ log server notices; stop fighting over a shared account
+
+- Same SoulseekSession as Android (statsLine, server notices, ping, signed-in-elsewhere callback).
+- Adapter: do not reconnect by itself after the server says this account signed in somewhere else.
+- statsLine in the diagnostics line and the log after each search.
+
+Not run on Windows.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../outertune/desktop/SoulseekSonora.kt       | 22 ++++--
+ .../dev/sonora/protocol/SoulseekSession.kt    | 72 ++++++++++++++++++-
+ 2 files changed, 88 insertions(+), 6 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekSonora.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekSonora.kt
+index c18263e..cccb4e1 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekSonora.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekSonora.kt
+@@ -86,7 +86,8 @@ class SonoraSoulseekClient : SoulseekClient {
+ 
+     private fun diag() {
+         _diagnostics.value = "${responses.get()} users answered with ${filesSeen.get()} files  ·  " +
+-            "${peerTraces.get()} peer connection events  ·  answered ${answered.get()} searches of others"
++            "${peerTraces.get()} peer connection events  ·  answered ${answered.get()} searches of others" +
++            (session?.statsLine()?.let { "  ·  $it" } ?: "")
+     }
+ 
+     // ---- Shares ------------------------------------------------------------------------------
+@@ -127,6 +128,7 @@ class SonoraSoulseekClient : SoulseekClient {
+         if (_state.value is SoulseekState.Connecting || _state.value is SoulseekState.Connected) return
+         closing = false
+         rejected = false
++        kicked = false
+         lastLogin = user to password
+         scope.launch { sweepPartials() }
+         _state.value = SoulseekState.Connecting
+@@ -189,13 +191,22 @@ class SonoraSoulseekClient : SoulseekClient {
+                 peerTraces.incrementAndGet()
+                 log(line)
+             },
++            onRelogged = {
++                log("this account signed in somewhere else")
++                // Signing straight back in would knock the other one off in turn, and the two would
++                // keep taking the account from each other. Wait to be asked instead.
++                kicked = true
++            },
+             onServerLost = {
+                 if (!closing) {
+                     log("server connection lost")
+                     runCatching { session?.close() }
+                     session = null
+                     stopUpnp()
+-                    _state.value = SoulseekState.Failed("Lost the connection to Soulseek.")
++                    _state.value = SoulseekState.Failed(
++                        if (kicked) "This account signed in somewhere else, so Soulseek disconnected this device. Search or connect to take it back."
++                        else "Lost the connection to Soulseek.",
++                    )
+                     scheduleReconnect(5_000)
+                 }
+             },
+@@ -218,6 +229,7 @@ class SonoraSoulseekClient : SoulseekClient {
+     @Volatile private var wantsConnection: () -> Boolean = { false }
+     @Volatile private var lastLogin: Pair<String, String>? = null
+     @Volatile private var rejected = false
++    @Volatile private var kicked = false
+     private var reconnectJob: kotlinx.coroutines.Job? = null
+ 
+     override fun setReconnectPolicy(wants: () -> Boolean) {
+@@ -227,11 +239,11 @@ class SonoraSoulseekClient : SoulseekClient {
+     /** Signs in again by itself while the app is meant to be connected; retries back off to once a minute. */
+     private fun scheduleReconnect(firstDelayMs: Long) {
+         val login = lastLogin ?: return
+-        if (closing || rejected) return
++        if (closing || rejected || kicked) return
+         if (reconnectJob?.isActive == true) return
+         reconnectJob = scope.launch {
+             var wait = firstDelayMs
+-            while (!closing && !rejected) {
++            while (!closing && !rejected && !kicked) {
+                 if (!runCatching { wantsConnection() }.getOrDefault(false)) return@launch
+                 delay(wait)
+                 if (closing || _state.value is SoulseekState.Connected || _state.value is SoulseekState.Connecting) return@launch
+@@ -326,7 +338,7 @@ class SonoraSoulseekClient : SoulseekClient {
+         }
+         launch {
+             delay(SEARCH_SECONDS * 1000L)
+-            log("search $token finished with ${synchronized(all) { all.size }} files from ${responses.get()} users")
++            log("search $token finished with ${synchronized(all) { all.size }} files from ${responses.get()} users; ${active.statsLine()}")
+             close()
+         }
+         awaitClose { active.stopSearch(token) }
+diff --git a/desktop/src/main/kotlin/dev/sonora/protocol/SoulseekSession.kt b/desktop/src/main/kotlin/dev/sonora/protocol/SoulseekSession.kt
+index 21b9e34..19ad68a 100644
+--- a/desktop/src/main/kotlin/dev/sonora/protocol/SoulseekSession.kt
++++ b/desktop/src/main/kotlin/dev/sonora/protocol/SoulseekSession.kt
+@@ -118,6 +118,14 @@ class SoulseekSession(
+      * exists so the app can say so, rather than failing one request at a time.
+      */
+     private val onServerLost: () -> Unit = {},
++    /**
++     * The server said this account signed in somewhere else (OuterTune addition).
++     *
++     * It closes this connection right after, so [onServerLost] follows. A client that signs
++     * straight back in would knock the other one off in turn, and the two would keep taking the
++     * account from each other, so the app uses this to wait instead.
++     */
++    private val onRelogged: () -> Unit = {},
+     /** Upload activity (OuterTune addition). */
+     private val uploadListener: UploadListener? = null,
+     /**
+@@ -197,6 +205,23 @@ class SoulseekSession(
+     private var server: ServerConnection? = null
+     private var listener: PeerListener? = null
+ 
++    private val relaysSeen = java.util.concurrent.atomic.AtomicInteger()
++    private val inboundSeen = java.util.concurrent.atomic.AtomicInteger()
++    private val dialsFailed = java.util.concurrent.atomic.AtomicInteger()
++    private val responsesParsed = java.util.concurrent.atomic.AtomicInteger()
++    private val responsesBroken = java.util.concurrent.atomic.AtomicInteger()
++    private val serverCodesSeen = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
++
++    /**
++     * Where a search's answers are getting lost, in one line (OuterTune addition): relays the server
++     * handed us (peers that could not reach us), peers that reached us directly, dials of ours that
++     * failed, and answers that arrived whole or unreadable. Zero relays and zero inbound means the
++     * server is not passing our searches on at all.
++     */
++    fun statsLine(): String =
++        "relays ${relaysSeen.get()}, inbound ${inboundSeen.get()}, dials failed ${dialsFailed.get()}, " +
++            "answers ${responsesParsed.get()} read / ${responsesBroken.get()} unreadable"
++
+     /** The port the peer listener actually bound (0 until signed in). OuterTune addition, for UPnP. */
+     val boundPort: Int get() = listener?.boundPort ?: 0
+ 
+@@ -253,9 +278,27 @@ class SoulseekSession(
+         connection.startReading(::onServerMessage)
+ 
+         server = connection
++        startKeepAlive(connection)
+         return response
+     }
+ 
++    /** The server expects a Ping every few minutes from a client that is still there. */
++    private fun startKeepAlive(connection: ServerConnection) {
++        thread(name = "sonora-ping", isDaemon = true) {
++            while (!closed && server === connection) {
++                try {
++                    Thread.sleep(PING_INTERVAL_MS)
++                    if (closed || server !== connection) return@thread
++                    connection.send(PING_CODE, ByteArray(0))
++                } catch (_: InterruptedException) {
++                    return@thread
++                } catch (_: Exception) {
++                    return@thread
++                }
++            }
++        }
++    }
++
+     /**
+      * Reports how much we share.
+      *
+@@ -305,6 +348,11 @@ class SoulseekSession(
+ 
+     private fun onServerMessage(message: Message) {
+         when (message.code) {
++            SERVER_RELOGGED -> {
++                onTrace("signed in somewhere else; the server is closing this connection")
++                onRelogged()
++            }
++
+             ConnectToPeer.CODE -> handleConnectToPeer(message.body)
+             GetPeerAddress.CODE -> handlePeerAddress(message.body)
+ 
+@@ -321,6 +369,16 @@ class SoulseekSession(
+                 // The server only embeds messages for branch roots, which a leaf should never be.
+                 onTrace("unexpected embedded distributed message; ignoring")
+             }
++
++            else -> {
++                // Anything we do not handle is worth a line once per kind: the server explains a
++                // restriction (an outdated client "cannot search or chat") in an admin message.
++                if (message.code == ADMIN_MESSAGE_CODE || serverCodesSeen.add(message.code)) {
++                    val text = runCatching { MessageReader(message.body).readString() }.getOrNull()
++                        ?.take(300)?.takeIf { s -> s.isNotBlank() && s.all { c -> !c.isISOControl() || c == '\n' } }
++                    onTrace("server message ${message.code}" + (text?.let { ": $it" } ?: " (${message.body.size} bytes)"))
++                }
++            }
+         }
+     }
+ 
+@@ -499,6 +557,7 @@ class SoulseekSession(
+     private fun handleConnectToPeer(body: ByteArray) {
+         // Untrusted: a malformed body must not end the session.
+         val address = runCatching { ConnectToPeer.parse(body) }.getOrNull() ?: return
++        relaysSeen.incrementAndGet()
+         onTrace("relay ${address.username} ${address.connectionType} ${address.ipAddress()}:${address.port}")
+ 
+         val executor = if (address.connectionType == PeerInit.TYPE_FILE) fileDials else dials
+@@ -508,6 +567,7 @@ class SoulseekSession(
+             } catch (e: Exception) {
+                 // Sockets closed by our own shutdown are not failures — without this guard the
+                 // trace is dominated by shutdown noise and says nothing about peer health.
++                dialsFailed.incrementAndGet()
+                 if (!closed) {
+                     // Common and expected: many peers are behind NAT themselves and their
+                     // advertised port is unreachable. Only connection *establishment* failures
+@@ -947,6 +1007,7 @@ class SoulseekSession(
+     }
+ 
+     private fun acceptPeer(session: PeerSession) {
++        inboundSeen.incrementAndGet()
+         onTrace("inbound ${session.username} ${session.connectionType}")
+ 
+         if (session.connectionType == PeerInit.TYPE_FILE) {
+@@ -979,11 +1040,14 @@ class SoulseekSession(
+                 // The body is untrusted, so a malformed one must not end the connection.
+                 val response = try {
+                     FileSearchResponse.parse(message.body)
+-                } catch (_: Exception) {
++                } catch (e: Exception) {
++                    responsesBroken.incrementAndGet()
++                    onTrace("unreadable search answer from ${session.username}: ${e.javaClass.simpleName}: ${e.message}")
+                     null
+                 }
+ 
+                 if (response != null) {
++                    responsesParsed.incrementAndGet()
+                     onTrace("results ${response.files.size} from ${session.username}")
+                     searches[response.token]?.invoke(response)
+                 }
+@@ -1096,6 +1160,9 @@ class SoulseekSession(
+     }
+ 
+     companion object {
++        /** Server message 41: another connection signed in with this username. */
++        private const val SERVER_RELOGGED = 41L
++
+         const val DEFAULT_HOST = "server.slsknet.org"
+         const val DEFAULT_PORT = 2242
+ 
+@@ -1103,6 +1170,9 @@ class SoulseekSession(
+          * Major version 177 is the value reserved for experimental development and testing
+          * (docs/protocol-scope.md), so this does not impersonate an established client.
+          */
++        private const val PING_CODE = 32L
++        private const val PING_INTERVAL_MS = 5 * 60 * 1000L
++        private const val ADMIN_MESSAGE_CODE = 66L
+         const val MAJOR_VERSION = 177
+         const val MINOR_VERSION = 1
+ 
+-- 
+2.43.0
+
+
+From d406031005f8a47c144f930d8c4a4566e30af32b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 16:50:34 +0800
+Subject: [PATCH 40/41] Windows: Soulseek settings move to Settings, Soulseek
+
+The account, connect-automatically, UPnP, shared folders and clear-finished switches no longer sit above the search results. They have their own page under Settings (searchable), and the Soulseek tab keeps a one-line status, a Retry, and the diagnostics line. Sharing and UPnP are applied from Main so they work whichever tab is open.
+
+Not run on Windows.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../com/dd3boh/outertune/desktop/Main.kt      |   6 +
+ .../dd3boh/outertune/desktop/SettingsPane.kt  | 159 ++++++++++++++++++
+ .../desktop/SoulseekDownloadsPane.kt          |  17 --
+ .../dd3boh/outertune/desktop/SoulseekPane.kt  |  88 +---------
+ 4 files changed, 170 insertions(+), 100 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+index 6e10fc0..62b9359 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+@@ -582,6 +582,11 @@ internal fun App(
+     var tab by remember { mutableStateOf(settings.startTab) }
+     // Leaving Local files puts back the search source that clicking into the bar there replaced.
+     LaunchedEffect(settings.soulseekAutoClear) { SoulseekDownloads.autoClear = settings.soulseekAutoClear }
++    // What Settings, Soulseek decides, applied whichever tab is open.
++    LaunchedEffect(settings.soulseekUpnp) { Soulseek.client.setUpnpEnabled(settings.soulseekUpnp) }
++    LaunchedEffect(settings.soulseekShareDirs) {
++        Soulseek.client.setSharedFolders(settings.soulseekShareDirs.lines().filter { it.isNotBlank() }.map { java.io.File(it) })
++    }
+     // Downloads that were unfinished when the app closed pick up where they left off.
+     LaunchedEffect(Unit) {
+         SoulseekDownloads.restore {
+@@ -2061,6 +2066,7 @@ internal fun App(
+                     SoulseekPane(
+                         query = searchedFor.orEmpty(),
+                         settings = settings,
++                        onOpenSettings = { tab = NavTab.Settings },
+                         onDownloaded = {
+                             val folders = settings.localFolders.lines().filter { it.isNotBlank() }
+                             if (folders.isNotEmpty()) scope.launch { LocalMusic.scan(folders.map { java.io.File(it) }, library) }
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
+index e51bec5..d6ba76d 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
+@@ -87,6 +87,7 @@ enum class SettingsCategory(val label: String, val blurb: String) {
+     Sync("Cross-device sync", "Cloud relay and WiFi sync of plays"),
+     Privacy("Privacy and history", "Listening and search history, proxy"),
+     Storage("Storage and downloads", "Downloaded songs"),
++    Soulseek("Soulseek", "Account, sharing, port forwarding"),
+     Backup("Backup and restore", "Backups and settings profiles"),
+     System("System", "Tray, battery saver and graphics"),
+     Keyboard("Keyboard shortcuts", "Remappable player shortcuts"),
+@@ -104,6 +105,7 @@ private fun SettingsCategory.icon(): ImageVector = when (this) {
+     SettingsCategory.ListenTogether -> OuterTuneIcons.cast
+     SettingsCategory.Sync -> OuterTuneIcons.cloudDownload
+     SettingsCategory.Storage -> OuterTuneIcons.download
++    SettingsCategory.Soulseek -> OuterTuneIcons.networkCheck
+     SettingsCategory.Privacy -> OuterTuneIcons.history
+     SettingsCategory.Backup -> OuterTuneIcons.restore
+     SettingsCategory.System -> OuterTuneIcons.devices
+@@ -149,6 +151,11 @@ internal val SETTING_ENTRIES = listOf(
+     SettingEntry("Seek bar dot", SettingsCategory.Appearance, "slider progress thumb position"),
+     SettingEntry("Visualiser", SettingsCategory.Appearance, "spectrum bars visualizer"),
+ 
++    SettingEntry("Soulseek account", SettingsCategory.Soulseek, "slsk login username password sign in"),
++    SettingEntry("Share folders on Soulseek", SettingsCategory.Soulseek, "sharing upload music folders"),
++    SettingEntry("Open my port on the router (UPnP)", SettingsCategory.Soulseek, "port forwarding upnp router nat reach"),
++    SettingEntry("Connect automatically", SettingsCategory.Soulseek, "soulseek reconnect start sign in"),
++    SettingEntry("Clear finished downloads automatically", SettingsCategory.Soulseek, "soulseek auto clear downloads list"),
+     SettingEntry("Audio quality", SettingsCategory.Player, "bitrate high low streaming"),
+     SettingEntry("Download liked songs automatically", SettingsCategory.Player, "auto download like liked offline"),
+     SettingEntry("Audio normalisation", SettingsCategory.Player, "loudness volume normalize normalization"),
+@@ -383,6 +390,7 @@ fun SettingsPane(
+                 SettingsCategory.ListenTogether -> ListenTogetherSettings(settings, listenTogether)
+                 SettingsCategory.Sync -> CrossDeviceSyncSettings(settings, account)
+                 SettingsCategory.Storage -> DownloadSettings(downloads, onDownloadsChanged)
++                SettingsCategory.Soulseek -> SoulseekSettings(settings)
+                 SettingsCategory.Privacy -> PrivacySettings(settings, library, account)
+                 SettingsCategory.Backup -> BackupSettings(settings, library, libraryPath, onProfileApplied)
+                 SettingsCategory.System -> SystemSettings(settings)
+@@ -2756,3 +2764,154 @@ private val SingerNames.description: String
+         SingerNames.HIDE -> "Plain lyrics, without the singers' names."
+         SingerNames.TEXT -> "Lines as the provider wrote them: \"Name: lyrics\"."
+     }
++
++
++/**
++ * Soulseek: the account, how we connect, what we share and the downloads list. They used to sit above
++ * the search on the Soulseek tab, where they took most of the room.
++ */
++@Composable
++private fun SoulseekSettings(settings: Settings) {
++    val client = Soulseek.client
++    val scope = rememberCoroutineScope()
++    val state by client.state.collectAsState()
++    val shareStatus by client.shares.collectAsState()
++    val uploadStats by client.uploads.collectAsState()
++    val reachability by client.reachability.collectAsState()
++    val diagnostics by client.diagnostics.collectAsState()
++    val hasLogin = settings.soulseekUser.isNotBlank() && settings.soulseekPassword.isNotBlank()
++    val shareDirs = settings.soulseekShareDirs.lines().filter { it.isNotBlank() }
++
++    Section("Account") {
++        if (!hasLogin) {
++            var user by remember { mutableStateOf(settings.soulseekUser) }
++            var password by remember { mutableStateOf("") }
++            var showPassword by remember { mutableStateOf(false) }
++            Text(
++                "Soulseek has no sign-up: pick any username and password and the account is created the first time you log in.",
++                style = MaterialTheme.typography.bodyMedium,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++                modifier = Modifier.padding(vertical = 8.dp),
++            )
++            SettingTextField(title = "Username", value = user, onValueChange = { user = it }, icon = OuterTuneIcons.accountCircle)
++            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
++                Icon(OuterTuneIcons.key, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 16.dp).size(24.dp))
++                Text("Password", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
++                OutlinedTextField(
++                    value = password,
++                    onValueChange = { password = it },
++                    singleLine = true,
++                    visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
++                    trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") } },
++                    textStyle = MaterialTheme.typography.bodyMedium,
++                    modifier = Modifier.width(260.dp).typingField(),
++                )
++            }
++            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
++                Button(
++                    enabled = user.isNotBlank() && password.isNotBlank(),
++                    onClick = {
++                        settings.soulseekUser = user.trim()
++                        settings.soulseekPassword = password
++                        scope.launch { client.connect(settings.soulseekUser, settings.soulseekPassword) }
++                    },
++                ) { Text("Sign in") }
++            }
++        } else {
++            SettingRow(
++                title = "Signed in as ${settings.soulseekUser}",
++                subtitle = when (val s = state) {
++                    SoulseekState.Unavailable -> "The Soulseek connection is not built into this version yet."
++                    SoulseekState.Disconnected -> "Not connected."
++                    SoulseekState.Connecting -> "Connecting..."
++                    is SoulseekState.Connected -> "Connected."
++                    is SoulseekState.Failed -> "Could not connect: ${s.message}"
++                },
++                icon = OuterTuneIcons.accountCircle,
++            )
++            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(bottom = 4.dp)) {
++                if (state is SoulseekState.Connected || state is SoulseekState.Connecting) {
++                    TextButton(onClick = { client.disconnect() }) { Text("Disconnect") }
++                } else {
++                    TextButton(onClick = { scope.launch { client.connect(settings.soulseekUser, settings.soulseekPassword) } }) { Text("Connect") }
++                }
++                TextButton(onClick = {
++                    client.disconnect()
++                    settings.soulseekUser = ""
++                    settings.soulseekPassword = ""
++                }) { Text("Sign out") }
++            }
++        }
++    }
++
++    Section("Connection") {
++        SettingSwitch(
++            title = "Connect automatically",
++            subtitle = "Sign in at start, and again if the connection drops.",
++            checked = settings.soulseekAutoConnect,
++            onCheckedChange = { settings.soulseekAutoConnect = it },
++            icon = OuterTuneIcons.networkCheck,
++        )
++        SettingSwitch(
++            title = "Open my port on the router (UPnP)",
++            subtitle = reachability.ifBlank {
++                "Lets other users connect to you. Without it you cannot reach people who are also behind a router. Needs UPnP on in the router."
++            },
++            checked = settings.soulseekUpnp,
++            onCheckedChange = { settings.soulseekUpnp = it },
++            icon = OuterTuneIcons.networkCheck,
++            divider = false,
++        )
++    }
++
++    Section("Sharing") {
++        SettingRow(
++            title = when {
++                shareStatus.scanning -> "Scanning your folders..."
++                shareDirs.isEmpty() -> "Sharing nothing"
++                else -> "Sharing ${shareStatus.files} files from ${shareDirs.size} " + (if (shareDirs.size == 1) "folder" else "folders")
++            },
++            subtitle = if (shareDirs.isEmpty()) "Many users will not send you files unless you share some music."
++            else "Uploads: ${uploadStats.active} sending, ${uploadStats.queued} waiting, ${uploadStats.done} sent.",
++            icon = OuterTuneIcons.musicNote,
++        )
++        shareDirs.forEach { dir ->
++            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
++                Text(dir, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 40.dp))
++                TextButton(onClick = { settings.soulseekShareDirs = (shareDirs - dir).joinToString("\n") }) { Text("Stop sharing") }
++            }
++        }
++        TextButton(onClick = {
++            scope.launch {
++                val picked = FilePicker.pickFolders("Share a folder on Soulseek").map { it.absolutePath }
++                if (picked.isNotEmpty()) settings.soulseekShareDirs = (shareDirs + picked).distinct().joinToString("\n")
++            }
++        }) { Text("Share a folder") }
++    }
++
++    Section("Downloads") {
++        SettingSwitch(
++            title = "Clear finished downloads automatically",
++            subtitle = "Removes them from the list a few seconds after they finish. The files stay where they were saved.",
++            checked = settings.soulseekAutoClear,
++            onCheckedChange = {
++                settings.soulseekAutoClear = it
++                SoulseekDownloads.autoClear = it
++                if (it) SoulseekDownloads.clearDone()
++            },
++            icon = OuterTuneIcons.download,
++            divider = false,
++        )
++    }
++
++    if (hasLogin && diagnostics.isNotBlank()) {
++        Section("Troubleshooting") {
++            Text(
++                diagnostics,
++                style = MaterialTheme.typography.bodySmall,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++                modifier = Modifier.padding(vertical = 8.dp),
++            )
++        }
++    }
++}
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekDownloadsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekDownloadsPane.kt
+index e2ce8fa..fcbee55 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekDownloadsPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekDownloadsPane.kt
+@@ -65,23 +65,6 @@ fun SoulseekDownloadsPane(modifier: Modifier = Modifier, settings: Settings? = n
+             TextButton(enabled = failed > 0, onClick = { SoulseekDownloads.retryFailed() }) { Text("Retry failed") }
+             TextButton(enabled = finished.isNotEmpty(), onClick = { SoulseekDownloads.clearFinished() }) { Text("Clear finished") }
+         }
+-        if (settings != null) {
+-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+-                androidx.compose.material3.Switch(
+-                    checked = settings.soulseekAutoClear,
+-                    onCheckedChange = {
+-                        settings.soulseekAutoClear = it
+-                        SoulseekDownloads.autoClear = it
+-                        if (it) SoulseekDownloads.clearDone()
+-                    },
+-                )
+-                Text(
+-                    "Clear finished downloads automatically (the files stay where they were saved)",
+-                    style = MaterialTheme.typography.bodySmall,
+-                )
+-            }
+-        }
+-
+         if (entries.isEmpty()) {
+             Text(
+                 "Nothing downloading. Download a song or an album from a Soulseek search and it will show up here.",
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
+index 4f7c238..6a4da3b 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
+@@ -63,6 +63,8 @@ fun SoulseekPane(
+     modifier: Modifier = Modifier,
+     /** A download finished: the library folders are rescanned so the file turns up. */
+     onDownloaded: () -> Unit = {},
++    /** Account, sharing and connection settings live in Settings, Soulseek. */
++    onOpenSettings: () -> Unit = {},
+ ) {
+     val client = Soulseek.client
+     val state by client.state.collectAsState()
+@@ -84,12 +86,6 @@ fun SoulseekPane(
+             ?: java.io.File(System.getProperty("user.home"), "Music/Soulseek")
+     }
+     val diagnostics by client.diagnostics.collectAsState()
+-    val shareStatus by client.shares.collectAsState()
+-    val uploadStats by client.uploads.collectAsState()
+-    val reachability by client.reachability.collectAsState()
+-    LaunchedEffect(settings.soulseekUpnp) { client.setUpnpEnabled(settings.soulseekUpnp) }
+-    val shareDirs = settings.soulseekShareDirs.lines().filter { it.isNotBlank() }
+-    LaunchedEffect(settings.soulseekShareDirs) { client.setSharedFolders(shareDirs.map { java.io.File(it) }) }
+     val hasLogin = settings.soulseekUser.isNotBlank() && settings.soulseekPassword.isNotBlank()
+ 
+     LaunchedEffect(query, state, hasLogin) {
+@@ -131,32 +127,13 @@ fun SoulseekPane(
+             return@Column
+         }
+ 
+-        var user by remember(settings.soulseekUser) { mutableStateOf(settings.soulseekUser) }
+-        var password by remember(settings.soulseekPassword) { mutableStateOf(settings.soulseekPassword) }
+         if (!hasLogin) {
+             Text(
+-                "Soulseek needs an account. Pick any username and password - one is created the first time you log in.",
++                "Soulseek needs an account. Add one under Settings, Soulseek: pick any username and password - one is created the first time you log in.",
+                 style = MaterialTheme.typography.bodyMedium,
+                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+             )
+-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+-                OutlinedTextField(user, { user = it }, label = { Text("Username") }, singleLine = true, modifier = Modifier.typingField())
+-                var showPassword by remember { mutableStateOf(false) }
+-                OutlinedTextField(
+-                    password, { password = it }, label = { Text("Password") }, singleLine = true,
+-                    visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
+-                    trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") } },
+-                    modifier = Modifier.typingField(),
+-                )
+-            }
+-            Button(
+-                enabled = user.isNotBlank() && password.isNotBlank(),
+-                onClick = {
+-                    settings.soulseekUser = user.trim()
+-                    settings.soulseekPassword = password
+-                    scope.launch { client.connect(settings.soulseekUser, settings.soulseekPassword) }
+-                },
+-            ) { Text("Save login") }
++            Button(onClick = onOpenSettings) { Text("Open Soulseek settings") }
+         } else {
+             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                 Text(
+@@ -171,62 +148,7 @@ fun SoulseekPane(
+                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                     modifier = Modifier.weight(1f),
+                 )
+-                if (state is SoulseekState.Failed) TextButton(onClick = {
+-                    client.disconnect()
+-                }) { Text("Retry") }
+-                TextButton(onClick = {
+-                    client.disconnect()
+-                    settings.soulseekUser = ""
+-                    settings.soulseekPassword = ""
+-                }) { Text("Change login") }
+-            }
+-        }
+-
+-        if (hasLogin) {
+-            Text(
+-                when {
+-                    shareStatus.scanning -> "Sharing: scanning your folders..."
+-                    shareDirs.isEmpty() -> "Sharing nothing. Many users will not send you files unless you share some music."
+-                    else -> "Sharing ${shareStatus.files} files from ${shareDirs.size} " + (if (shareDirs.size == 1) "folder" else "folders") +
+-                        "  ·  uploads: ${uploadStats.active} sending, ${uploadStats.queued} waiting, ${uploadStats.done} sent"
+-                },
+-                style = MaterialTheme.typography.bodySmall,
+-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+-            )
+-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+-                TextButton(onClick = {
+-                    scope.launch {
+-                        val picked = FilePicker.pickFolders("Share a folder on Soulseek").map { it.absolutePath }
+-                        if (picked.isNotEmpty()) settings.soulseekShareDirs = (shareDirs + picked).distinct().joinToString("\n")
+-                    }
+-                }) { Text("Share a folder") }
+-                shareDirs.forEach { dir ->
+-                    TextButton(onClick = { settings.soulseekShareDirs = (shareDirs - dir).joinToString("\n") }) {
+-                        Text("Stop sharing ${java.io.File(dir).name.ifBlank { dir }}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+-                    }
+-                }
+-            }
+-        }
+-        if (hasLogin) {
+-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+-                Text(
+-                    reachability.ifBlank { if (settings.soulseekUpnp) "Port forwarding (UPnP) starts once you are connected." else "Port forwarding (UPnP) is off." },
+-                    style = MaterialTheme.typography.bodySmall,
+-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                    modifier = Modifier.weight(1f),
+-                )
+-                TextButton(onClick = { settings.soulseekUpnp = !settings.soulseekUpnp }) {
+-                    Text(if (settings.soulseekUpnp) "Turn UPnP off" else "Turn UPnP on")
+-                }
+-            }
+-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+-                Text(
+-                    "Connect automatically: sign in at start, and again if the connection drops.",
+-                    style = MaterialTheme.typography.bodySmall,
+-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                    modifier = Modifier.weight(1f),
+-                )
+-                Switch(checked = settings.soulseekAutoConnect, onCheckedChange = { settings.soulseekAutoConnect = it })
++                if (state is SoulseekState.Failed) TextButton(onClick = { client.disconnect() }) { Text("Retry") }
+             }
+         }
+         if (hasLogin && state is SoulseekState.Connected && diagnostics.isNotBlank()) {
+-- 
+2.43.0
+
+
+From 32f4d190023544d221a49ea9b105e5274e37be19 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 16:56:28 +0800
+Subject: [PATCH 41/41] Lyrics: translation and romanisation on Windows
+
+Port of the phone's LyricsTranslator (Google Translate's keyless web endpoint): translation and/or romanisation go in each line's translation text, which the lyrics views already draw under the line and light with it. Lines already in the target language or in Latin letters get nothing; lyrics that carry translations of their own are left alone; results are cached in memory and on disk per song; a failed request is retried and never cached. Settings, Lyrics: Translate lyrics, Romanise lyrics, Translate into.
+
+Not run on Windows or against the live endpoint.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../outertune/desktop/LyricsTranslator.kt     | 277 ++++++++++++++++++
+ .../com/dd3boh/outertune/desktop/Main.kt      |  18 +-
+ .../com/dd3boh/outertune/desktop/Settings.kt  |   9 +
+ .../dd3boh/outertune/desktop/SettingsPane.kt  |  26 ++
+ 4 files changed, 329 insertions(+), 1 deletion(-)
+ create mode 100644 desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LyricsTranslator.kt
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LyricsTranslator.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LyricsTranslator.kt
+new file mode 100644
+index 0000000..1570c8d
+--- /dev/null
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LyricsTranslator.kt
+@@ -0,0 +1,277 @@
++/*
++ * Copyright (C) 2026 OuterTune Project
++ *
++ * SPDX-License-Identifier: GPL-3.0
++ */
++
++package com.dd3boh.outertune.desktop
++
++import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.async
++import kotlinx.coroutines.awaitAll
++import kotlinx.coroutines.coroutineScope
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.sync.Semaphore
++import kotlinx.coroutines.sync.withPermit
++import kotlinx.coroutines.withContext
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonNull
++import kotlinx.serialization.json.buildJsonArray
++import kotlinx.serialization.json.contentOrNull
++import kotlinx.serialization.json.jsonArray
++import kotlinx.serialization.json.jsonPrimitive
++import java.io.File
++import java.net.HttpURLConnection
++import java.net.URL
++import java.net.URLEncoder
++import java.security.MessageDigest
++import java.util.concurrent.atomic.AtomicInteger
++
++/**
++ * Translation and romanisation of lyrics, through the keyless web endpoint of Google Translate
++ * (`translate_a/single`, `client=gtx`; `dt=t` translates, `dt=rm` romanises) - the same one the phone
++ * uses (LyricsTranslator.kt there). It is unofficial, so it can be rate-limited or change; every
++ * failure leaves the line as it was, and nothing is cached for it.
++ *
++ * Each result goes in the line's [LyricLine.translation], which the lyrics views already draw under
++ * the line and light with it. Romanisation (when on) sits above the translation (when on).
++ *
++ * A translation that says what the line already says is left out: a line wholly in English comes back
++ * unchanged and gets nothing under it, while a line mixing English with another language comes back
++ * different and is translated in full. A line already in Latin letters has nothing to romanise.
++ *
++ * Written from memory of the endpoint's reply shape, not run against it.
++ */
++object LyricsTranslator {
++    private const val ENDPOINT = "https://translate.googleapis.com/translate_a/single"
++
++    private val memory = object : LinkedHashMap<String, List<String>>(16, 0.75f, true) {
++        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>?) = size > 40
++    }
++
++    /** A blank [pref] means the computer's language. */
++    fun targetLanguage(pref: String): String =
++        pref.ifBlank { java.util.Locale.getDefault().language.ifBlank { "en" } }
++
++    /** The languages offered in settings; blank is "the computer's language". */
++    val languages = listOf(
++        "", "en", "es", "fr", "de", "pt", "it", "ru", "ja", "ko", "zh-CN", "zh-TW", "ar", "hi", "id", "ms", "th", "vi", "tr", "nl", "pl", "tl",
++    )
++
++    fun languageName(code: String): String =
++        if (code.isEmpty()) "Same as this computer"
++        else java.util.Locale.forLanguageTag(code).let { l -> l.getDisplayName(l).replaceFirstChar { it.uppercase() } }
++
++    /**
++     * [lines] with the extra text added, or the same list when there is nothing to add: no option on,
++     * lyrics that already carry translations of their own, or no answer from the service.
++     */
++    suspend fun augment(
++        songId: String,
++        lines: List<LyricLine>,
++        translate: Boolean,
++        romanize: Boolean,
++        lang: String,
++        /** Called with the lines so far when the translation is in and the romanisation still coming. */
++        onPartial: (List<LyricLine>) -> Unit = {},
++    ): List<LyricLine> = withContext(Dispatchers.IO) {
++        if ((!translate && !romanize) || lines.isEmpty()) return@withContext lines
++        // Translations the lyrics came with (an Apple head, a provider's) are used as they are. A few
++        // lines with one are not that - a background voice also lands in `translation` - so it takes
++        // a good share of the lines to mean the song really has them.
++        val withOwn = lines.count { it.translation != null }
++        if (withOwn >= 3 && withOwn * 10 >= lines.size * 3) return@withContext lines
++
++        val texts = lines.map { it.text.trim() }
++        val target = targetLanguage(lang)
++        val translated = if (translate) cached("$songId|t|$target|${hash(texts)}") { translateAll(texts, target) } else null
++
++        fun build(romanised: List<String>?): List<LyricLine> = lines.mapIndexed { i, line ->
++            val extra = listOfNotNull(
++                romanised?.getOrNull(i)?.takeIf { it.isNotBlank() },
++                translated?.getOrNull(i)?.takeIf { it.isNotBlank() },
++            ).joinToString("\n")
++            if (extra.isEmpty() || line.text.isBlank() || line.translation != null) line else line.copy(translation = extra)
++        }
++        // The translation shows as soon as it is in; the romanisation joins it when it arrives.
++        if (translate && romanize) onPartial(build(null))
++        val romanised = if (romanize) cached("$songId|r|${hash(texts)}") { romanizeAll(texts) } else null
++        build(romanised)
++    }
++
++    // ---- translation -------------------------------------------------------------------------
++
++    private suspend fun translateAll(texts: List<String>, target: String): Pair<List<String>, Boolean> {
++        val result = MutableList(texts.size) { "" }
++        val failed = AtomicInteger(0)
++        val todo = texts.indices.filter { texts[it].isNotBlank() }
++        // Lines go together in batches of about 1500 characters, split back by line.
++        val batches = ArrayList<List<Int>>()
++        var cur = ArrayList<Int>()
++        var size = 0
++        for (i in todo) {
++            if (size + texts[i].length > 1500 && cur.isNotEmpty()) { batches += cur; cur = ArrayList(); size = 0 }
++            cur += i
++            size += texts[i].length + 1
++        }
++        if (cur.isNotEmpty()) batches += cur
++
++        val gate = Semaphore(3)
++        coroutineScope {
++            batches.map { batch ->
++                async {
++                    gate.withPermit {
++                        val q = batch.joinToString("\n") { texts[it].replace('\n', ' ') }
++                        val parts = request(q, target, "t")?.let { translationText(it) }?.trimEnd('\n')?.split('\n')
++                        if (parts != null && parts.size == batch.size) {
++                            batch.forEachIndexed { k, i -> result[i] = parts[k].trim() }
++                        } else {
++                            // The service merged or split lines: this batch goes one line at a time.
++                            for (i in batch) {
++                                val one = request(texts[i], target, "t")?.let { translationText(it) }
++                                if (one == null) failed.incrementAndGet()
++                                result[i] = one?.trim().orEmpty()
++                            }
++                        }
++                    }
++                }
++            }.awaitAll()
++        }
++        // The service picks ONE source language for a whole batch, so in a song that is mostly English
++        // it can hand lines in another language back unchanged. A line with letters outside the Latin
++        // script that came back as it went in is certainly not English: ask again for it alone.
++        val again = todo.filter { sameText(result[it], texts[it]) && !isLatin(texts[it]) }
++        if (again.isNotEmpty()) {
++            coroutineScope {
++                again.map { i ->
++                    async {
++                        gate.withPermit {
++                            val one = request(texts[i].replace('\n', ' '), target, "t")?.let { translationText(it) }
++                            if (one == null) failed.incrementAndGet() else result[i] = one.trim()
++                        }
++                    }
++                }.awaitAll()
++            }
++        }
++        return result.mapIndexed { i, t -> if (sameText(t, texts[i])) "" else t } to (failed.get() == 0)
++    }
++
++    private fun translationText(json: JsonArray): String? {
++        val segments = json.getOrNull(0) as? JsonArray ?: return null
++        val sb = StringBuilder()
++        for (seg in segments) {
++            val parts = seg as? JsonArray ?: continue
++            // Translation segments have the translated text first and the source second; the
++            // romanisation entry has null there.
++            if (parts.size > 1 && parts[0] !is JsonNull && parts[1] !is JsonNull) sb.append(parts[0].jsonPrimitive.contentOrNull.orEmpty())
++        }
++        return sb.toString().ifEmpty { null }
++    }
++
++    // ---- romanisation ------------------------------------------------------------------------
++
++    private suspend fun romanizeAll(texts: List<String>): Pair<List<String>, Boolean> {
++        val result = MutableList(texts.size) { "" }
++        val failed = AtomicInteger(0)
++        val gate = Semaphore(4)
++        coroutineScope {
++            texts.indices.filter { texts[it].isNotBlank() && !isLatin(texts[it]) }.map { i ->
++                async {
++                    gate.withPermit {
++                        val json = request(texts[i].replace('\n', ' '), "en", "rm")
++                        if (json == null) failed.incrementAndGet()
++                        val segments = json?.getOrNull(0) as? JsonArray
++                        if (segments != null) {
++                            val sb = StringBuilder()
++                            for (seg in segments) {
++                                val parts = seg as? JsonArray ?: continue
++                                // The romanisation entry: [null, null, <of the translation>, <of the source>].
++                                if (parts.size > 3 && parts[0] is JsonNull && parts[3] !is JsonNull) {
++                                    if (sb.isNotEmpty()) sb.append(' ')
++                                    sb.append(parts[3].jsonPrimitive.contentOrNull.orEmpty())
++                                }
++                            }
++                            result[i] = sb.toString().trim()
++                        }
++                    }
++                }
++            }.awaitAll()
++        }
++        return result.mapIndexed { i, t -> if (sameText(t, texts[i])) "" else t } to (failed.get() == 0)
++    }
++
++    /** True when every letter is Latin (up to U+024F), so there is nothing to romanise. */
++    private fun isLatin(s: String) = s.all { !it.isLetter() || it.code <= 0x24F }
++
++    // ---- shared ------------------------------------------------------------------------------
++
++    private fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
++    private fun sameText(a: String, b: String) = a.isBlank() || norm(a) == norm(b)
++
++    /**
++     * Every request goes through this, two at a time: a song is dozens of requests, and sent in a burst
++     * the service starts refusing some - which left lines without their extra text, at random.
++     */
++    private val gate = Semaphore(2)
++
++    private suspend fun request(q: String, target: String, dt: String): JsonArray? = gate.withPermit { requestNow(q, target, dt) }
++
++    private suspend fun requestNow(q: String, target: String, dt: String): JsonArray? {
++        var wait = 1000L
++        repeat(4) {
++            try {
++                val url = URL("$ENDPOINT?client=gtx&sl=auto&tl=$target&dt=$dt&q=" + URLEncoder.encode(q, "UTF-8"))
++                val conn = (url.openConnection() as HttpURLConnection).apply {
++                    connectTimeout = 6000
++                    readTimeout = 6000
++                    setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
++                }
++                try {
++                    if (conn.responseCode == 200) {
++                        return Json.parseToJsonElement(conn.inputStream.bufferedReader().readText()).jsonArray
++                    }
++                    // Told to slow down: wait longer than for an ordinary failure.
++                    if (conn.responseCode == 429) wait = maxOf(wait, 3000L)
++                } finally {
++                    conn.disconnect()
++                }
++            } catch (e: CancellationException) {
++                throw e
++            } catch (_: Exception) {
++            }
++            delay(wait)
++            wait *= 2
++        }
++        return null
++    }
++
++    // ---- cache -------------------------------------------------------------------------------
++
++    private fun hash(texts: List<String>): String =
++        MessageDigest.getInstance("MD5").digest(texts.joinToString("\n").toByteArray())
++            .joinToString("") { "%02x".format(it) }.take(12)
++
++    /** Memory, then a file under the data folder, then [compute]; a pass with any failed request is not kept. */
++    private suspend fun cached(key: String, compute: suspend () -> Pair<List<String>, Boolean>): List<String> {
++        synchronized(memory) { memory[key] }?.let { return it }
++        val dir = File(defaultDataDirectory(), "lyrics-translation").apply { mkdirs() }
++        val file = File(dir, hash(listOf(key)) + ".json")
++        runCatching {
++            if (file.exists()) {
++                val list = Json.parseToJsonElement(file.readText()).jsonArray.map { it.jsonPrimitive.content }
++                synchronized(memory) { memory[key] = list }
++                return list
++            }
++        }
++        val (fresh, complete) = compute()
++        // Only a pass in which every request was answered is kept: a line whose request failed is blank,
++        // and keeping that would leave the song without its translation for good.
++        if (complete && fresh.any { it.isNotBlank() }) {
++            synchronized(memory) { memory[key] = fresh }
++            runCatching { file.writeText(buildJsonArray { fresh.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } }.toString()) }
++        }
++        return fresh
++    }
++}
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+index 62b9359..282efd3 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+@@ -1013,13 +1013,29 @@ internal fun App(
+         lyricsOffset = id to withContext(Dispatchers.IO) { lyricsRepository.offset(id) }
+     }
+     val lyricsOffsetMs = lyricsOffset?.takeIf { it.first == nowPlaying?.id }?.second ?: 0
+-    val lyrics = remember(fetchedLyrics, lyricsOffsetMs, settings.estimateWordTimings, settings.singerNames) {
++    val baseLyrics = remember(fetchedLyrics, lyricsOffsetMs, settings.estimateWordTimings, settings.singerNames) {
+         fetchedLyrics?.shiftedBy(lyricsOffsetMs.toLong())
+             // Before the estimate, so a singer's name taken off the front of a line is not given
+             // words of its own.
+             ?.withSingerNames(settings.singerNames)
+             ?.let { if (settings.estimateWordTimings) it.withEstimatedWords() else it }
+     }
++    // Translation and romanisation under the lines, when asked for: fetched after the lyrics show,
++    // from a cache when the song has been done before. Tied to the lyrics it was made for, so a new
++    // song never shows the last one's.
++    var extras by remember { mutableStateOf<Pair<Lyrics, Lyrics>?>(null) }
++    LaunchedEffect(baseLyrics, nowPlaying?.id, settings.lyricsTranslate, settings.lyricsRomanize, settings.lyricsTranslateLang) {
++        extras = null
++        val base = baseLyrics ?: return@LaunchedEffect
++        val songId = nowPlaying?.id ?: return@LaunchedEffect
++        if (!settings.lyricsTranslate && !settings.lyricsRomanize) return@LaunchedEffect
++        val done = LyricsTranslator.augment(
++            songId, base.lines, settings.lyricsTranslate, settings.lyricsRomanize, settings.lyricsTranslateLang,
++            onPartial = { extras = base to base.copy(lines = it) },
++        )
++        extras = base to base.copy(lines = done)
++    }
++    val lyrics = extras?.takeIf { it.first === baseLyrics }?.second ?: baseLyrics
+     var openPlaylist by remember { mutableStateOf<StoredPlaylist?>(null) }
+     var addingToPlaylist by remember { mutableStateOf<StoredSong?>(null) }
+     // A playlist's name and every song in it, being added to other playlists at once.
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt
+index 2561b21..6e635f0 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt
+@@ -425,6 +425,15 @@ class Settings(private val store: SettingsStore) {
+      */
+     var singerNames by enum("lyrics.singerNames", SingerNames.COLOUR, SingerNames.entries)
+ 
++    /** Under each lyric line, its translation - see LyricsTranslator. */
++    var lyricsTranslate by bool("lyrics.translate", false)
++
++    /** Under each lyric line, its romanisation (Latin letters for Japanese, Korean, Chinese...). */
++    var lyricsRomanize by bool("lyrics.romanize", false)
++
++    /** The language to translate into; blank is the computer's own. */
++    var lyricsTranslateLang by string("lyrics.translateLang", "")
++
+     // ---- Equaliser -------------------------------------------------------------------------
+ 
+     /**
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
+index d6ba76d..0c68d9b 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
+@@ -156,6 +156,8 @@ internal val SETTING_ENTRIES = listOf(
+     SettingEntry("Open my port on the router (UPnP)", SettingsCategory.Soulseek, "port forwarding upnp router nat reach"),
+     SettingEntry("Connect automatically", SettingsCategory.Soulseek, "soulseek reconnect start sign in"),
+     SettingEntry("Clear finished downloads automatically", SettingsCategory.Soulseek, "soulseek auto clear downloads list"),
++    SettingEntry("Translate lyrics", SettingsCategory.Lyrics, "translation language google subtitles"),
++    SettingEntry("Romanise lyrics", SettingsCategory.Lyrics, "romanize romaji pinyin japanese korean chinese latin letters"),
+     SettingEntry("Audio quality", SettingsCategory.Player, "bitrate high low streaming"),
+     SettingEntry("Download liked songs automatically", SettingsCategory.Player, "auto download like liked offline"),
+     SettingEntry("Audio normalisation", SettingsCategory.Player, "loudness volume normalize normalization"),
+@@ -1073,6 +1075,30 @@ private fun LyricsSettings(settings: Settings, onRefetchAll: suspend () -> Unit,
+             description = { it.description },
+             onSelect = { settings.singerNames = it },
+         )
++        SettingSwitch(
++            title = "Translate lyrics",
++            subtitle = "Shows a translation under each line, from Google Translate. Lines already in your language get none.",
++            checked = settings.lyricsTranslate,
++            onCheckedChange = { settings.lyricsTranslate = it },
++            icon = OuterTuneIcons.lyrics,
++        )
++        SettingSwitch(
++            title = "Romanise lyrics",
++            subtitle = "Shows Japanese, Korean, Chinese and other scripts in Latin letters under each line.",
++            checked = settings.lyricsRomanize,
++            onCheckedChange = { settings.lyricsRomanize = it },
++            icon = OuterTuneIcons.lyrics,
++        )
++        if (settings.lyricsTranslate) {
++            SettingChoice(
++                title = "Translate into",
++                icon = OuterTuneIcons.lyrics,
++                options = LyricsTranslator.languages,
++                selected = settings.lyricsTranslateLang,
++                label = { LyricsTranslator.languageName(it) },
++                onSelect = { settings.lyricsTranslateLang = it },
++            )
++        }
+         SettingSwitch(
+             title = "Click the cover for lyrics",
+             subtitle = "Swaps the cover for the lyrics, and back.",
 -- 
 2.43.0
 
