@@ -15872,3 +15872,640 @@ index 3f04f6b..a6068d8 100644
 -- 
 2.43.0
 
+
+From 3242d0be6ec790a5ebcc3b70aa2b787d58938f40 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 13:21:53 +0800
+Subject: Windows: cover no longer flickers while the queue opens and closes
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../main/kotlin/com/dd3boh/outertune/desktop/Artwork.kt    | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Artwork.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Artwork.kt
+index ff89172..c591d89 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Artwork.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Artwork.kt
+@@ -530,7 +530,12 @@ fun Artwork(
+     // and sharpens when the large version lands, instead of showing an empty tile for as long as a
+     // fresh full-size download takes. The size is part of the URL, so the large and small versions
+     // are different requests and nothing else would connect them.
+-    var image by remember(url, pixels) {
++    //
++    // Keyed on the cover only, not the size: a cover that is being resized (the queue opening beside
++    // it shrinks the player, frame by frame) crosses these size steps, and starting over at each
++    // one blanked the tile or dropped to a smaller picture for a moment - the flicker. The picture
++    // showing stays until the one for the new size has arrived.
++    var image by remember(url) {
+         mutableStateOf(url?.let { ArtworkCache.cachedVariant(it, pixels) })
+     }
+     LaunchedEffect(url, pixels) {
+-- 
+2.43.0
+
+
+From f15ae0ecc796433c627aabaad43eae7d421becff Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 13:24:07 +0800
+Subject: Windows: explicit songs are remembered and badged on song rows, as on
+ the phone
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../dd3boh/outertune/desktop/ArtistPane.kt    | 21 +++--
+ .../com/dd3boh/outertune/desktop/Database.kt  | 29 +++++-
+ .../dd3boh/outertune/desktop/ExplicitSongs.kt | 88 +++++++++++++++++++
+ .../com/dd3boh/outertune/desktop/HomePane.kt  | 23 +++--
+ .../com/dd3boh/outertune/desktop/Main.kt      | 46 +++++++---
+ .../outertune/desktop/NowPlayingScreen.kt     | 23 +++--
+ .../com/dd3boh/outertune/desktop/StatsPane.kt | 21 +++--
+ 7 files changed, 206 insertions(+), 45 deletions(-)
+ create mode 100644 desktop/src/main/kotlin/com/dd3boh/outertune/desktop/ExplicitSongs.kt
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/ArtistPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/ArtistPane.kt
+index 4d5127f..47aa32e 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/ArtistPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/ArtistPane.kt
+@@ -648,13 +648,20 @@ private fun SongListRow(song: SongItem, rank: Int, playing: Boolean, onClick: ()
+         SongArtwork(song.thumbnail, size = 48.dp, playing = playing, cornerRadius = 6.dp)
+         Spacer(modifier = Modifier.width(12.dp))
+         Column(modifier = Modifier.weight(1f)) {
+-            Text(
+-                song.title,
+-                fontWeight = if (playing) FontWeight.Bold else FontWeight.Medium,
+-                color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+-                maxLines = 1,
+-                overflow = TextOverflow.Ellipsis,
+-            )
++            Row(verticalAlignment = Alignment.CenterVertically) {
++                Text(
++                    song.title,
++                    fontWeight = if (playing) FontWeight.Bold else FontWeight.Medium,
++                    color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
++                    maxLines = 1,
++                    overflow = TextOverflow.Ellipsis,
++                    modifier = Modifier.weight(1f, fill = false),
++                )
++                if (rememberExplicit(song.id, song.explicit)) {
++                    Spacer(Modifier.width(6.dp))
++                    ExplicitBadge()
++                }
++            }
+             Text(
+                 song.shown().detailsLine(),
+                 style = MaterialTheme.typography.bodySmall,
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Database.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Database.kt
+index b847366..eb62c54 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Database.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Database.kt
+@@ -418,6 +418,15 @@ class Database(file: File) {
+                     )
+                 }
+             }
++            if (current < 19) {
++                connection.createStatement().use { st ->
++                    // Songs YouTube has marked explicit, kept apart from the song table so a song
++                    // seen in a search - never saved - is remembered too, and so the song queries
++                    // are as they were. Only ever added to, as on the phone: a response with no
++                    // badge says nothing about the song.
++                    st.executeUpdate("CREATE TABLE IF NOT EXISTS explicit_song (id TEXT PRIMARY KEY NOT NULL)")
++                }
++            }
+             connection.createStatement().use { it.executeUpdate("PRAGMA user_version=$SCHEMA_VERSION") }
+             connection.commit()
+         } catch (e: Exception) {
+@@ -608,6 +617,24 @@ class Database(file: File) {
+         }
+     }
+ 
++    /** Every song remembered as explicit. */
++    fun explicitSongIds(): Set<String> = synchronized(lock) {
++        connection.createStatement().use { st ->
++            st.executeQuery("SELECT id FROM explicit_song").use { rs ->
++                buildSet { while (rs.next()) add(rs.getString(1)) }
++            }
++        }
++    }
++
++    /** Remembers these songs as explicit. */
++    fun markExplicit(ids: Collection<String>) = synchronized(lock) {
++        if (ids.isEmpty()) return@synchronized
++        connection.prepareStatement("INSERT OR IGNORE INTO explicit_song (id) VALUES (?)").use { st ->
++            ids.forEach { st.setString(1, it); st.addBatch() }
++            st.executeBatch()
++        }
++    }
++
+     /** Records a song, or updates what is known about one already recorded. */
+     fun upsertSong(song: StoredSong, durationMs: Long = 0, album: String = "", albumId: String = "") = synchronized(lock) {
+         connection.prepareStatement(
+@@ -1824,7 +1851,7 @@ class Database(file: File) {
+ 
+     companion object {
+         /** Bumped whenever [migrate] gains a step. */
+-        const val SCHEMA_VERSION = 18
++        const val SCHEMA_VERSION = 19
+ 
+         /** How many artist page headers [putArtistPage] keeps - see PageCache. */
+         private const val ARTIST_PAGES_KEPT = 400
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/ExplicitSongs.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/ExplicitSongs.kt
+new file mode 100644
+index 0000000..e9aac2b
+--- /dev/null
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/ExplicitSongs.kt
+@@ -0,0 +1,88 @@
++/*
++ * Copyright (C) 2026 OuterTune Project
++ *
++ * SPDX-License-Identifier: GPL-3.0
++ */
++
++package com.dd3boh.outertune.desktop
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.snapshots.SnapshotStateMap
++import androidx.compose.runtime.mutableStateMapOf
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++
++/**
++ * Which songs YouTube marks explicit - the phone's "E" badge, remembered.
++ *
++ * A song carries the flag only on the responses that have it (search, albums, charts); the same
++ * song met through a library row, a queue or a history list does not. So it is remembered by id the
++ * first time it is seen flagged, and a row that does not carry the flag asks here. Only ever added
++ * to, as on the phone: a response without a badge says nothing about the song.
++ */
++object ExplicitSongs {
++    private val known: SnapshotStateMap<String, Boolean> = mutableStateMapOf()
++    private var database: Database? = null
++    private val pending = HashSet<String>()
++
++    /** Loads what was remembered. Called once the library is open. */
++    suspend fun attach(db: Database) {
++        val saved = withContext(Dispatchers.IO) { runCatching { db.explicitSongIds() }.getOrDefault(emptySet()) }
++        database = db
++        saved.forEach { known[it] = true }
++    }
++
++    fun isExplicit(id: String): Boolean = known[id] == true
++
++    /** Remembers a song seen with the badge. */
++    fun note(id: String) {
++        if (known[id] == true) return
++        known[id] = true
++        val db = database ?: run { synchronized(pending) { pending += id }; return }
++        Thread { runCatching { db.markExplicit(listOf(id)) } }.apply { isDaemon = true }.start()
++    }
++
++    /** Anything noted before the library opened is written once it has. */
++    fun flushPending() {
++        val db = database ?: return
++        val ids = synchronized(pending) { pending.toList().also { pending.clear() } }
++        if (ids.isNotEmpty()) Thread { runCatching { db.markExplicit(ids) } }.apply { isDaemon = true }.start()
++    }
++}
++
++/** Whether to show the badge for this song, remembering it when the song itself carries the flag. */
++@Composable
++fun rememberExplicit(id: String, flagged: Boolean): Boolean {
++    LaunchedEffect(id, flagged) { if (flagged) ExplicitSongs.note(id) }
++    return flagged || ExplicitSongs.isExplicit(id)
++}
++
++/** The small "E" square beside a title. */
++@Composable
++fun ExplicitBadge(modifier: Modifier = Modifier) {
++    Box(
++        contentAlignment = Alignment.Center,
++        modifier = modifier
++            .size(14.dp)
++            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f), RoundedCornerShape(3.dp)),
++    ) {
++        Text(
++            "E",
++            fontSize = 10.sp,
++            fontWeight = FontWeight.Bold,
++            color = MaterialTheme.colorScheme.surface,
++        )
++    }
++}
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HomePane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HomePane.kt
+index 2dc10e4..24f088f 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HomePane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HomePane.kt
+@@ -334,14 +334,21 @@ private fun SongGrid(
+                     SongArtwork(song.thumbnail, size = 48.dp, playing = song.id == currentId, cornerRadius = 6.dp)
+                     Spacer(modifier = Modifier.width(12.dp))
+                     Column(modifier = Modifier.weight(1f)) {
+-                        Text(
+-                            song.title,
+-                            style = MaterialTheme.typography.bodyLarge,
+-                            fontWeight = if (song.id == currentId) FontWeight.Bold else FontWeight.Normal,
+-                            color = if (song.id == currentId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+-                            maxLines = 1,
+-                            overflow = TextOverflow.Ellipsis,
+-                        )
++                        Row(verticalAlignment = Alignment.CenterVertically) {
++                            Text(
++                                song.title,
++                                style = MaterialTheme.typography.bodyLarge,
++                                fontWeight = if (song.id == currentId) FontWeight.Bold else FontWeight.Normal,
++                                color = if (song.id == currentId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
++                                maxLines = 1,
++                                overflow = TextOverflow.Ellipsis,
++                                modifier = Modifier.weight(1f, fill = false),
++                            )
++                            if (rememberExplicit(song.id, false)) {
++                                Spacer(Modifier.width(6.dp))
++                                ExplicitBadge()
++                            }
++                        }
+                         Text(
+                             song.detailsLine(),
+                             style = MaterialTheme.typography.bodySmall,
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+index 282efd3..902ab4c 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+@@ -166,6 +166,10 @@ private fun runApplication() = application {
+     remember { FreezeWatchdog.start(defaultDataDirectory()) }
+     // And a crash-*.txt if something goes uncaught, so a vanished window leaves a trace.
+     remember { CrashLog.install(defaultDataDirectory()) }
++    LaunchedEffect(library) {
++        ExplicitSongs.attach(library.database)
++        ExplicitSongs.flushPending()
++    }
+     val settings = remember(library) { Settings(library.settings) }
+     // The one setting kept outside the library too, brought back in line with a restored one.
+     remember(library) { RenderMode.restoreFrom(library.settings) }
+@@ -2788,13 +2792,20 @@ internal fun SongRow(
+     ) {
+         SongArtwork(song.thumbnail, size = 48.dp, playing = playing)
+         Column(modifier = Modifier.weight(1f)) {
+-            Text(
+-                song.title,
+-                fontWeight = FontWeight.Medium,
+-                maxLines = 1,
+-                overflow = TextOverflow.Ellipsis,
+-                color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+-            )
++            Row(verticalAlignment = Alignment.CenterVertically) {
++                Text(
++                    song.title,
++                    fontWeight = FontWeight.Medium,
++                    maxLines = 1,
++                    overflow = TextOverflow.Ellipsis,
++                    color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
++                    modifier = Modifier.weight(1f, fill = false),
++                )
++                if (rememberExplicit(song.id, song.explicit)) {
++                    Spacer(Modifier.width(6.dp))
++                    ExplicitBadge()
++                }
++            }
+             // Artists, album and length as Song details has them - see songDetailsLine.
+             SongDetailsText(song.detailsLine(showAlbum))
+         }
+@@ -2817,13 +2828,20 @@ internal fun StoredSongRow(song: StoredSong, playing: Boolean = false, actions:
+     ) {
+         SongArtwork(song.thumbnail, size = 48.dp, playing = playing)
+         Column(modifier = Modifier.weight(1f)) {
+-            Text(
+-                song.title,
+-                fontWeight = FontWeight.Medium,
+-                maxLines = 1,
+-                overflow = TextOverflow.Ellipsis,
+-                color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+-            )
++            Row(verticalAlignment = Alignment.CenterVertically) {
++                Text(
++                    song.title,
++                    fontWeight = FontWeight.Medium,
++                    maxLines = 1,
++                    overflow = TextOverflow.Ellipsis,
++                    color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
++                    modifier = Modifier.weight(1f, fill = false),
++                )
++                if (rememberExplicit(song.id, false)) {
++                    Spacer(Modifier.width(6.dp))
++                    ExplicitBadge()
++                }
++            }
+             SongDetailsText(song.detailsLine())
+         }
+         if (actions) RowActions(song.toItem())
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/NowPlayingScreen.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/NowPlayingScreen.kt
+index b491809..3e7b436 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/NowPlayingScreen.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/NowPlayingScreen.kt
+@@ -2072,14 +2072,21 @@ private fun QueueOverlay(
+                         }
+                         Spacer(modifier = Modifier.width(16.dp))
+                         Column(modifier = Modifier.weight(1f)) {
+-                            Text(
+-                                text = song.title,
+-                                style = MaterialTheme.typography.bodyLarge,
+-                                color = onColour.copy(alpha = if (current) 1f else 0.75f),
+-                                fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+-                                maxLines = 1,
+-                                overflow = TextOverflow.Ellipsis,
+-                            )
++                            Row(verticalAlignment = Alignment.CenterVertically) {
++                                Text(
++                                    text = song.title,
++                                    style = MaterialTheme.typography.bodyLarge,
++                                    color = onColour.copy(alpha = if (current) 1f else 0.75f),
++                                    fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
++                                    maxLines = 1,
++                                    overflow = TextOverflow.Ellipsis,
++                                    modifier = Modifier.weight(1f, fill = false),
++                                )
++                                if (rememberExplicit(song.id, song.explicit)) {
++                                    Spacer(Modifier.width(6.dp))
++                                    ExplicitBadge()
++                                }
++                            }
+                             Text(
+                                 text = song.detailsLine(),
+                                 style = MaterialTheme.typography.bodySmall,
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/StatsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/StatsPane.kt
+index 31b48ff..6f49866 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/StatsPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/StatsPane.kt
+@@ -311,13 +311,20 @@ fun StatsPane(
+                 SongArtwork(song.thumbnail, size = 44.dp, playing = song.id == currentId, cornerRadius = 6.dp)
+                 Spacer(modifier = Modifier.width(12.dp))
+                 Column(modifier = Modifier.weight(1f)) {
+-                    Text(
+-                        song.title,
+-                        fontWeight = FontWeight.Medium,
+-                        color = if (song.id == currentId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+-                        maxLines = 1,
+-                        overflow = TextOverflow.Ellipsis,
+-                    )
++                    Row(verticalAlignment = Alignment.CenterVertically) {
++                        Text(
++                            song.title,
++                            fontWeight = FontWeight.Medium,
++                            color = if (song.id == currentId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
++                            maxLines = 1,
++                            overflow = TextOverflow.Ellipsis,
++                            modifier = Modifier.weight(1f, fill = false),
++                        )
++                        if (rememberExplicit(song.id, false)) {
++                            Spacer(Modifier.width(6.dp))
++                            ExplicitBadge()
++                        }
++                    }
+                     Text(
+                         song.detailsLine(),
+                         style = MaterialTheme.typography.bodySmall,
+-- 
+2.43.0
+
+
+From 867da213cba02d80cbae92bf0d8eddb375643fb5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 13:27:00 +0800
+Subject: Local music: custom order for the local songs list with a lock and
+ drag handles
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../dd3boh/outertune/desktop/LibraryPane.kt   | 112 +++++++++++++++++-
+ .../com/dd3boh/outertune/desktop/LockIcons.kt |  29 +++++
+ 2 files changed, 135 insertions(+), 6 deletions(-)
+ create mode 100644 desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LockIcons.kt
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
+index f5221d2..2b02b6b 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
+@@ -47,6 +47,16 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.runtime.setValue
++import androidx.compose.foundation.gestures.detectDragGestures
++import androidx.compose.foundation.layout.height
++import androidx.compose.material3.IconButton
++import androidx.compose.runtime.rememberUpdatedState
++import androidx.compose.ui.zIndex
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.input.pointer.PointerIcon
++import androidx.compose.ui.input.pointer.pointerHoverIcon
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+@@ -72,7 +82,12 @@ enum class SongSource(val label: String) {
+ }
+ 
+ /** How the Songs view is ordered. "Default" is each source's own order - newest first. */
+-enum class SongSort(val label: String) { Default("Recently added"), Title("Title"), Artist("Artist") }
++enum class SongSort(val label: String) {
++    Default("Recently added"), Title("Title"), Artist("Artist"),
++
++    /** The order dragged into place, offered for the songs on this computer only. */
++    Custom("Custom order")
++}
+ 
+ /**
+  * Songs, artists and albums - the phone's Library, beside a sync with the signed-in account.
+@@ -108,6 +123,11 @@ fun LibraryPane(
+     var view by remember(fixedView) { mutableStateOf(fixedView ?: LibraryView.Songs) }
+     var source by remember(initialSource) { mutableStateOf(initialSource ?: SongSource.Liked) }
+     var sort by remember { mutableStateOf(SongSort.Default) }
++    // The local songs' own order (song ids, one per line) and the lock that keeps a stray drag from changing it.
++    var localOrder by remember { mutableStateOf(library.settings.get("local.songOrder").orEmpty().lines().filter { it.isNotEmpty() }) }
++    var orderLocked by remember { mutableStateOf(library.settings.get("local.songOrderLock") != "false") }
++    var dragging by remember { mutableStateOf(-1) }
++    var dragOffset by remember { mutableStateOf(0f) }
+     var filter by remember { mutableStateOf("") }
+     LaunchedEffect(externalFilter) { filter = externalFilter }
+     val liked by library.liked.collectAsState()
+@@ -159,13 +179,19 @@ fun LibraryPane(
+                     SongSource.Local -> localTracks.map { it.song }
+                     SongSource.YouTube -> remember(remoteSongs) { remoteSongs.map { it.toStored() } }
+                 }
+-                val shown = remember(base, sort, filter) {
++                val custom = source == SongSource.Local && sort == SongSort.Custom
++                val shown = remember(base, sort, filter, localOrder) {
+                     base.filter { filter.isBlank() || it.title.contains(filter, true) || it.artists.contains(filter, true) }
+                         .let { list ->
+                             when (sort) {
+                                 SongSort.Default -> list
+                                 SongSort.Title -> list.sortedBy { it.title.lowercase() }
+                                 SongSort.Artist -> list.sortedBy { it.artists.lowercase() }
++                                // Placed songs keep their places; ones found since follow, as they were.
++                                SongSort.Custom -> {
++                                    val place = localOrder.withIndex().associate { (i, id) -> id to i }
++                                    list.sortedBy { place[it.id] ?: Int.MAX_VALUE }
++                                }
+                             }
+                         }
+                 }
+@@ -174,7 +200,19 @@ fun LibraryPane(
+                         FilterChip(selected = source == it, onClick = { source = it }, label = { Text(it.label) })
+                     }
+                     Spacer(Modifier.weight(1f))
+-                    SortMenu(sort) { sort = it }
++                    if (custom) {
++                        IconButton(onClick = {
++                            orderLocked = !orderLocked
++                            library.settings.put("local.songOrderLock", orderLocked.toString())
++                        }) {
++                            Icon(
++                                if (orderLocked) LockIcons.locked else LockIcons.unlocked,
++                                contentDescription = if (orderLocked) "Unlock to reorder" else "Lock the order",
++                                modifier = Modifier.size(22.dp),
++                            )
++                        }
++                    }
++                    SortMenu(sort, local = source == SongSource.Local) { sort = it }
+                 }
+                 Row(
+                     verticalAlignment = Alignment.CenterVertically,
+@@ -240,9 +278,71 @@ fun LibraryPane(
+                         }
+                     )
+                 } else {
++                    val rowHeightPx = with(LocalDensity.current) { 60.dp.toPx() }
++                    // Dragging is only offered unlocked, and with nothing typed in the search box -
++                    // a filtered list is a part of the order, and moving within a part has no clear meaning.
++                    val canDrag = custom && !orderLocked && filter.isBlank()
+                     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                         itemsIndexed(shown, key = { _, it -> it.id }) { index, song ->
+-                            StoredSongRow(song, playing = song.id == currentId) { onPlay(shown, index, source.label) }
++                            if (!canDrag) {
++                                StoredSongRow(song, playing = song.id == currentId) { onPlay(shown, index, source.label) }
++                            } else {
++                                val currentIndex by rememberUpdatedState(index)
++                                val held = index == dragging
++                                Row(
++                                    verticalAlignment = Alignment.CenterVertically,
++                                    modifier = Modifier
++                                        .fillMaxWidth()
++                                        .height(60.dp)
++                                        .zIndex(if (held) 1f else 0f)
++                                        .graphicsLayer {
++                                            translationY = if (held) dragOffset else 0f
++                                            shadowElevation = if (held) 12f else 0f
++                                            alpha = if (held) 0.92f else 1f
++                                        }
++                                        .background(if (held) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f) else Color.Transparent),
++                                ) {
++                                    Box(modifier = Modifier.weight(1f)) {
++                                        StoredSongRow(song, playing = song.id == currentId) { onPlay(shown, index, source.label) }
++                                    }
++                                    Icon(
++                                        OuterTuneIcons.dragHandle,
++                                        contentDescription = "Reorder",
++                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
++                                        modifier = Modifier
++                                            .padding(end = 8.dp)
++                                            .size(22.dp)
++                                            .pointerHoverIcon(PointerIcon.Hand)
++                                            .pointerInput(song.id) {
++                                                detectDragGestures(
++                                                    onDragStart = { dragging = currentIndex; dragOffset = 0f },
++                                                    onDragEnd = {
++                                                        dragging = -1; dragOffset = 0f
++                                                        library.settings.put("local.songOrder", localOrder.joinToString("\n"))
++                                                    },
++                                                    onDragCancel = {
++                                                        dragging = -1; dragOffset = 0f
++                                                        library.settings.put("local.songOrder", localOrder.joinToString("\n"))
++                                                    },
++                                                ) { change, amount ->
++                                                    change.consume()
++                                                    dragOffset += amount.y
++                                                    val steps = (dragOffset / rowHeightPx).toInt()
++                                                    if (steps != 0 && dragging >= 0) {
++                                                        val target = (dragging + steps).coerceIn(0, shown.lastIndex)
++                                                        if (target != dragging) {
++                                                            val ids = shown.map { it.id }.toMutableList()
++                                                            ids.add(target, ids.removeAt(dragging))
++                                                            localOrder = ids
++                                                            dragging = target
++                                                        }
++                                                        dragOffset -= steps * rowHeightPx
++                                                    }
++                                                }
++                                            },
++                                    )
++                                }
++                            }
+                         }
+                     }
+                 }
+@@ -338,12 +438,12 @@ private fun LocalPlaylistCard(library: LibraryStore, playlist: StoredPlaylist, o
+ }
+ 
+ @Composable
+-private fun SortMenu(sort: SongSort, onSort: (SongSort) -> Unit) {
++private fun SortMenu(sort: SongSort, local: Boolean, onSort: (SongSort) -> Unit) {
+     var open by remember { mutableStateOf(false) }
+     Box {
+         TextButton(onClick = { open = true }) { Text("Sort: ${sort.label}") }
+         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+-            SongSort.entries.forEach {
++            SongSort.entries.filter { it != SongSort.Custom || local }.forEach {
+                 DropdownMenuItem(
+                     text = { Text(it.label, fontWeight = if (it == sort) FontWeight.Bold else FontWeight.Normal) },
+                     onClick = {
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LockIcons.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LockIcons.kt
+new file mode 100644
+index 0000000..42283c4
+--- /dev/null
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LockIcons.kt
+@@ -0,0 +1,29 @@
++/*
++ * Copyright (C) 2026 OuterTune Project
++ *
++ * SPDX-License-Identifier: GPL-3.0
++ */
++
++package com.dd3boh.outertune.desktop
++
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.SolidColor
++import androidx.compose.ui.graphics.vector.ImageVector
++import androidx.compose.ui.graphics.vector.PathParser
++import androidx.compose.ui.unit.dp
++
++/** The padlock, closed and open - Material's shapes, as the phone's reorder lock draws them. */
++object LockIcons {
++    val locked: ImageVector by lazy {
++        build("M18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10c0,-1.1 -0.9,-2 -2,-2zM9,6c0,-1.66 1.34,-3 3,-3s3,1.34 3,3v2H9V6zM18,20H6V10h12v10zM12,17c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2z")
++    }
++    val unlocked: ImageVector by lazy {
++        build("M12,17c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2zM18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6h2c0,-1.66 1.34,-3 3,-3s3,1.34 3,3v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10c0,-1.1 -0.9,-2 -2,-2zM18,20H6V10h12v10z")
++    }
++
++    private fun build(path: String) = ImageVector.Builder(
++        defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f,
++    ).apply {
++        addPath(PathParser().parsePathString(path).toNodes(), fill = SolidColor(Color.White))
++    }.build()
++}
+-- 
+2.43.0
+
