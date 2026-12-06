@@ -16321,3 +16321,185 @@ index 0000000..42283c4
 -- 
 2.43.0
 
+
+From 53bfbdb73866c9d685f9846006c5a1377cad232a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 18:54:41 +0800
+Subject: Windows: reorder lock always shown on local songs; FLAC decoder
+ failures no longer take playback down and are logged
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../dd3boh/outertune/desktop/LibraryPane.kt   | 13 ++++++--
+ .../com/dd3boh/outertune/desktop/PcmSource.kt | 30 ++++++++++++++++++-
+ 2 files changed, 39 insertions(+), 4 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
+index 2b02b6b..337003e 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
+@@ -200,13 +200,20 @@ fun LibraryPane(
+                         FilterChip(selected = source == it, onClick = { source = it }, label = { Text(it.label) })
+                     }
+                     Spacer(Modifier.weight(1f))
+-                    if (custom) {
++                    // Always there on this computer's songs: outside Custom order it is a closed
++                    // padlock, and a tap switches to Custom order and unlocks.
++                    if (source == SongSource.Local) {
+                         IconButton(onClick = {
+-                            orderLocked = !orderLocked
++                            if (!custom) {
++                                sort = SongSort.Custom
++                                orderLocked = false
++                            } else {
++                                orderLocked = !orderLocked
++                            }
+                             library.settings.put("local.songOrderLock", orderLocked.toString())
+                         }) {
+                             Icon(
+-                                if (orderLocked) LockIcons.locked else LockIcons.unlocked,
++                                if (!custom || orderLocked) LockIcons.locked else LockIcons.unlocked,
+                                 contentDescription = if (orderLocked) "Unlock to reorder" else "Lock the order",
+                                 modifier = Modifier.size(22.dp),
+                             )
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PcmSource.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PcmSource.kt
+index 3700df3..cc507f1 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PcmSource.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PcmSource.kt
+@@ -118,6 +118,18 @@ internal class FileSource(
+         private set
+ 
+     private var stream: AudioInputStream = open()
++    private var decodedAny = false
++
++    /** Decoder failures are otherwise only a vanished song; kept, with the whole trace, for a bug report. */
++    private fun logDecodeFailure(e: Throwable) {
++        runCatching {
++            val log = File(defaultDataDirectory(), "playback-errors.log")
++            log.parentFile?.mkdirs()
++            if (log.length() > 128_000) log.delete()
++            val fmt = "${format.sampleRate} Hz, ${format.sampleSizeInBits}-bit, ${format.channels} ch, frame ${format.frameSize} B"
++            log.appendText("${java.time.LocalDateTime.now()} ${file.name} ($fmt, file bits ${sourceBitsPerSample})\n${e.stackTraceToString()}\n")
++        }
++    }
+     private val format: AudioFormat = stream.format
+ 
+     /**
+@@ -174,11 +186,27 @@ internal class FileSource(
+     override fun next(): ByteArray? {
+         var filled = 0
+         while (filled < block.size) {
+-            val read = stream.read(block, filled, block.size - filled)
++            // Only whole frames are asked for: a decoder asked for half a frame is allowed to do
++            // whatever it likes, and one FLAC plugin does it with an index out of range.
++            val ask = (block.size - filled) / frameBytes * frameBytes
++            if (ask <= 0) break
++            val read = try {
++                stream.read(block, filled, ask)
++            } catch (e: RuntimeException) {
++                // A decoder choking on one damaged or unusual frame (seen as "index out of bounds"
++                // from the FLAC plugin) ends this song there, with what was decoded played - it
++                // does not take the player down. Before any audio at all it is an error to show.
++                logDecodeFailure(e)
++                if (!decodedAny && filled == 0) {
++                    throw IllegalStateException("This file's decoder failed (${e.javaClass.simpleName}: ${e.message}); details are in playback-errors.log", e)
++                }
++                -1
++            }
+             if (read < 0) break
+             filled += read
+         }
+         if (filled == 0) return null
++        decodedAny = true
+         // Whole frames only, so a stereo sample is never split across two blocks.
+         val whole = filled - filled % frameBytes
+         if (sampleBytes == 2) return block.copyOf(whole)
+-- 
+2.43.0
+
+
+From 1f0a579b38c1515ea0a5718ee53143e3187e2b40 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 19:27:00 +0800
+Subject: Sort controls: rounded chip and highlighted pill menu instead of
+ radio buttons
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../dd3boh/outertune/desktop/LibraryPane.kt   | 39 +++++++++++++++++--
+ 1 file changed, 36 insertions(+), 3 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
+index 337003e..44be08e 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
+@@ -47,6 +47,8 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.runtime.setValue
++import androidx.compose.material3.AssistChip
++import androidx.compose.material3.AssistChipDefaults
+ import androidx.compose.foundation.gestures.detectDragGestures
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.material3.IconButton
+@@ -444,21 +446,52 @@ private fun LocalPlaylistCard(library: LibraryStore, playlist: StoredPlaylist, o
+     }
+ }
+ 
++/** The sort button: a rounded pill naming the sort, opening a rounded panel with the chosen one highlighted - as in Soulseek. */
+ @Composable
+ private fun SortMenu(sort: SongSort, local: Boolean, onSort: (SongSort) -> Unit) {
+     var open by remember { mutableStateOf(false) }
+     Box {
+-        TextButton(onClick = { open = true }) { Text("Sort: ${sort.label}") }
+-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
++        AssistChip(
++            onClick = { open = true },
++            shape = RoundedCornerShape(50),
++            label = { Text(sort.label, maxLines = 1) },
++            colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
++            border = null,
++        )
++        DropdownMenu(
++            expanded = open,
++            onDismissRequest = { open = false },
++            shape = RoundedCornerShape(24.dp),
++            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
++            tonalElevation = 6.dp,
++            shadowElevation = 12.dp,
++        ) {
++            Text(
++                "Sort by",
++                style = MaterialTheme.typography.labelLarge,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 2.dp),
++            )
+             SongSort.entries.filter { it != SongSort.Custom || local }.forEach {
++                val selected = it == sort
+                 DropdownMenuItem(
+-                    text = { Text(it.label, fontWeight = if (it == sort) FontWeight.Bold else FontWeight.Normal) },
++                    text = {
++                        Text(
++                            it.label,
++                            color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
++                        )
++                    },
+                     onClick = {
+                         onSort(it)
+                         open = false
+                     },
++                    modifier = Modifier
++                        .padding(horizontal = 8.dp, vertical = 1.dp)
++                        .clip(RoundedCornerShape(16.dp))
++                        .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
+                 )
+             }
++            Spacer(Modifier.size(4.dp))
+         }
+     }
+ }
+-- 
+2.43.0
+
