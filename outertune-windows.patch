@@ -16503,3 +16503,1810 @@ index 337003e..44be08e 100644
 -- 
 2.43.0
 
+From 57e4fb7d26ff7d3987b3c322cbaee10a6c017f1c Mon Sep 17 00:00:00 2001
+From: notK50BML <notK50BML@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 20:34:04 +0800
+Subject: [PATCH] Soulseek logo, ReplayGain, true PCM crossfade, and the song
+ cache (player-cache port)
+
+---
+ .../dd3boh/outertune/desktop/AudioSpectrum.kt |  42 +
+ .../com/dd3boh/outertune/desktop/Database.kt  |  37 +-
+ .../dd3boh/outertune/desktop/DesktopPlayer.kt | 123 ++-
+ .../dd3boh/outertune/desktop/LibraryStore.kt  |   7 +
+ .../dd3boh/outertune/desktop/LocalMusic.kt    |  29 +
+ .../com/dd3boh/outertune/desktop/Main.kt      |  19 +-
+ .../outertune/desktop/OuterTuneIcons.kt       |  38 +
+ .../dd3boh/outertune/desktop/PlayerQueue.kt   |   6 +
+ .../dd3boh/outertune/desktop/ReplayGain.kt    |  63 ++
+ .../com/dd3boh/outertune/desktop/Settings.kt  |  14 +-
+ .../dd3boh/outertune/desktop/SettingsPane.kt  |  85 +-
+ .../outertune/desktop/SoulseekNetwork.kt      | 880 ++++++++++++++++++
+ .../dd3boh/outertune/desktop/StreamCache.kt   | 105 +++
+ 13 files changed, 1418 insertions(+), 30 deletions(-)
+ create mode 100644 desktop/src/main/kotlin/com/dd3boh/outertune/desktop/ReplayGain.kt
+ create mode 100644 desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekNetwork.kt
+ create mode 100644 desktop/src/main/kotlin/com/dd3boh/outertune/desktop/StreamCache.kt
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/AudioSpectrum.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/AudioSpectrum.kt
+index 02433d5..3cbd168 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/AudioSpectrum.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/AudioSpectrum.kt
+@@ -106,6 +106,48 @@ object Pcm {
+         }
+     }
+ 
++    /**
++     * Mixes [length] bytes of [src] at [srcOffset] into [dst] at [dstOffset], equal-power: the
++     * outgoing signal fades along cos(t·π/2) while the incoming one fades in along sin(t·π/2), with
++     * t running from [framesDone] over [totalFrames] frames. That is the crossfade - see
++     * DesktopPlayer's held-back tail. Samples go through [readSample]/[writeSample], so any integer
++     * width works, and the result is clamped at full scale rather than wrapped.
++     */
++    fun mix(
++        dst: ByteArray,
++        dstOffset: Int,
++        src: ByteArray,
++        srcOffset: Int,
++        length: Int,
++        bitsPerSample: Int,
++        channels: Int,
++        bigEndian: Boolean,
++        framesDone: Long,
++        totalFrames: Long,
++    ) {
++        val width = bitsPerSample / 8
++        if (width !in 1..4 || channels < 1) return
++        val peak = 1L shl (bitsPerSample - 1)
++        val frameBytes = width * channels
++        if (frameBytes < 1) return
++        val frames = length / frameBytes
++        val total = totalFrames.coerceAtLeast(1)
++        var sPos = srcOffset
++        var dPos = dstOffset
++        for (f in 0 until frames) {
++            val t = (framesDone + f).toDouble() / total
++            val gSrc = kotlin.math.cos(t * Math.PI / 2)
++            val gDst = kotlin.math.sin(t * Math.PI / 2)
++            for (c in 0 until channels) {
++                val v = readSample(src, sPos, width, bigEndian) * gSrc +
++                    readSample(dst, dPos, width, bigEndian) * gDst
++                writeSample(dst, dPos, width, bigEndian, v.toLong().coerceIn(-peak, peak - 1))
++                sPos += width
++                dPos += width
++            }
++        }
++    }
++
+ 
+     /**
+      * Splits interleaved 16-bit PCM into one float array per channel, scaled to -1..1.
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Database.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Database.kt
+index eb62c54..95ed1dd 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Database.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Database.kt
+@@ -270,11 +270,12 @@ class Database(file: File) {
+                     st.executeUpdate(
+                         """
+                         CREATE TABLE IF NOT EXISTS local_file (
+-                            songId     TEXT PRIMARY KEY NOT NULL REFERENCES song(id) ON DELETE CASCADE,
+-                            path       TEXT NOT NULL UNIQUE,
+-                            album      TEXT NOT NULL DEFAULT '',
+-                            durationMs INTEGER NOT NULL DEFAULT 0,
+-                            modifiedAt INTEGER NOT NULL DEFAULT 0
++                            songId      TEXT PRIMARY KEY NOT NULL REFERENCES song(id) ON DELETE CASCADE,
++                            path        TEXT NOT NULL UNIQUE,
++                            album       TEXT NOT NULL DEFAULT '',
++                            durationMs  INTEGER NOT NULL DEFAULT 0,
++                            modifiedAt  INTEGER NOT NULL DEFAULT 0,
++                            replayGainDb REAL
+                         )
+                         """.trimIndent()
+                     )
+@@ -427,6 +428,16 @@ class Database(file: File) {
+                     st.executeUpdate("CREATE TABLE IF NOT EXISTS explicit_song (id TEXT PRIMARY KEY NOT NULL)")
+                 }
+             }
++            if (current < 20) {
++                connection.createStatement().use { st ->
++                    // A local file's ReplayGain from its tags, read at scan - see LocalMusic. Null
++                    // when the file carries none: the player then leaves the volume alone.
++                    val has = st.executeQuery("PRAGMA table_info(local_file)").use { rs ->
++                        generateSequence { if (rs.next()) rs.getString("name") else null }.any { it == "replayGainDb" }
++                    }
++                    if (!has) st.executeUpdate("ALTER TABLE local_file ADD COLUMN replayGainDb REAL")
++                }
++            }
+             connection.createStatement().use { it.executeUpdate("PRAGMA user_version=$SCHEMA_VERSION") }
+             connection.commit()
+         } catch (e: Exception) {
+@@ -938,9 +949,10 @@ class Database(file: File) {
+         upsertSong(track.song, track.durationMs)
+         connection.prepareStatement(
+             """
+-            INSERT INTO local_file (songId, path, album, durationMs, modifiedAt) VALUES (?, ?, ?, ?, ?)
++            INSERT INTO local_file (songId, path, album, durationMs, modifiedAt, replayGainDb) VALUES (?, ?, ?, ?, ?, ?)
+             ON CONFLICT(songId) DO UPDATE SET path = excluded.path, album = excluded.album,
+-                durationMs = excluded.durationMs, modifiedAt = excluded.modifiedAt
++                durationMs = excluded.durationMs, modifiedAt = excluded.modifiedAt,
++                replayGainDb = excluded.replayGainDb
+             """.trimIndent()
+         ).use { st ->
+             st.setString(1, track.song.id)
+@@ -948,6 +960,9 @@ class Database(file: File) {
+             st.setString(3, track.album)
+             st.setLong(4, track.durationMs)
+             st.setLong(5, modifiedAt)
++            // Explicit null rather than setObject: the JDBC driver's null handling is not to be
++            // relied on, and a missing tag must stay NULL, not 0.
++            track.replayGainDb?.let { st.setDouble(6, it) } ?: st.setNull(6, java.sql.Types.REAL)
+             st.executeUpdate()
+         }
+     }
+@@ -956,7 +971,7 @@ class Database(file: File) {
+         val rows = connection.createStatement().use { st ->
+             st.executeQuery(
+                 """
+-                SELECT s.id, s.title, s.artists, s.thumbnail, f.path, f.album, f.durationMs
++                SELECT s.id, s.title, s.artists, s.thumbnail, f.path, f.album, f.durationMs, f.replayGainDb
+                 FROM local_file f JOIN song s ON s.id = f.songId
+                 ORDER BY s.title COLLATE NOCASE
+                 """.trimIndent()
+@@ -967,7 +982,7 @@ class Database(file: File) {
+                             Triple(
+                                 StoredSong(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)),
+                                 rs.getString(5),
+-                                rs.getString(6) to rs.getLong(7),
++                                Triple(rs.getString(6), rs.getLong(7), rs.getObject(8) as Double?),
+                             )
+                         )
+                     }
+@@ -976,7 +991,7 @@ class Database(file: File) {
+         }
+         val credits = creditsForLocked(rows.map { it.first.id })
+         rows.map { (song, path, rest) ->
+-            LocalTrack(song.copy(artistList = credits[song.id].orEmpty()), java.io.File(path), rest.first, rest.second)
++            LocalTrack(song.copy(artistList = credits[song.id].orEmpty()), java.io.File(path), rest.first, rest.second, rest.third)
+         }
+     }
+ 
+@@ -1851,7 +1866,7 @@ class Database(file: File) {
+ 
+     companion object {
+         /** Bumped whenever [migrate] gains a step. */
+-        const val SCHEMA_VERSION = 19
++        const val SCHEMA_VERSION = 20
+ 
+         /** How many artist page headers [putArtistPage] keeps - see PageCache. */
+         private const val ARTIST_PAGES_KEPT = 400
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+index b709ae0..ed0cbff 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+@@ -269,6 +269,13 @@ class DesktopPlayer {
+      */
+     var downloads: Downloads? = null
+ 
++    /**
++     * Streamed songs kept on disk for replay - the phone's player cache, ported; see
++     * [StreamCache]. Consulted after [downloads] and before the network. Null means nothing is
++     * cached.
++     */
++    var streamCache: StreamCache? = null
++
+     val equalizer = Equalizer()
+ 
+     /** High-frequency restoration for lossy streams, run before the equaliser. */
+@@ -307,6 +314,33 @@ class DesktopPlayer {
+     @Volatile
+     var normalise: Boolean = false
+ 
++    /**
++     * Crossfade length in ms; 0 switches crossfading off.
++     *
++     * A real overlap rather than a volume dip: the outgoing track's last [crossfadeMs] are held
++     * back instead of written, and mixed into the head of whatever plays next (equal-power), so
++     * two tracks are genuinely heard at once. Only when the formats match and a next track is
++     * coming - see [pendingTail] and [hasNextTrack].
++     */
++    @Volatile
++    var crossfadeMs: Long = 0L
++
++    /**
++     * Whether a different track follows the one playing - set by the queue. The tail is only held
++     * back when something is actually coming, so the last song of a queue still ends properly.
++     */
++    @Volatile
++    var hasNextTrack: () -> Boolean = { false }
++
++    /** The previous track's held-back tail, fully processed, waiting to be mixed into the next. */
++    private var pendingTail: ByteArray? = null
++
++    /** The output format [pendingTail] is in - it can only be mixed into a track in the same one. */
++    private var pendingTailFormat: javax.sound.sampled.AudioFormat? = null
++
++    /** When [pendingTail] was held back; a stale tail (a stop, then something played much later) is dropped. */
++    private var pendingTailAt: Long = 0L
++
+     /**
+      * The window is minimised, so nothing shows what the decode loop works out for the screen: the
+      * spectrum is not analysed (an FFT a block, some forty a second) and the position is published a
+@@ -386,7 +420,7 @@ class DesktopPlayer {
+                 state.value = PlaybackState.Failed(title, "The file for this song is no longer there.")
+                 return
+             }
+-            playLocal(scope, videoId, title, track.file, track.durationMs)
++            playLocal(scope, videoId, title, track.file, track.durationMs, track.replayGainDb)
+             if (startAtMs > 0) seekTo(startAtMs)
+             return
+         }
+@@ -433,10 +467,12 @@ class DesktopPlayer {
+                     is Resolved.Audio -> {
+                         stream.value = outcome.details
+                         currentAudio = videoId to outcome.bytes
+-                        // YouTube's figure is how far above its reference the track is mastered;
+-                        // a positive one is taken off, a negative one left alone.
+-                        trackGain = outcome.loudnessDb?.takeIf { it > 0 }
+-                            ?.let { 10.0.pow(-it / 20).toFloat() } ?: 1f
++                        // ReplayGain rather than one-way normalisation: the figure is how far above
++                        // the -14 LUFS reference the track sits, so the gain is its negative -
++                        // cutting loud tracks and boosting quiet ones (boosts capped: a stream
++                        // carries no peak figure, so a boost has no hard ceiling of its own).
++                        trackGain = outcome.loudnessDb
++                            ?.let { 10.0.pow(ReplayGain.streamGainDb(it) / 20).toFloat() } ?: 1f
+                         outcome.bytes
+                     }
+                     is Resolved.Failure -> {
+@@ -723,6 +759,25 @@ class DesktopPlayer {
+             )
+         }
+ 
++        // The song cache, next - the phone's exoplayer player-cache, ported: a streamed song is kept
++        // on disk and served from there next time, so replaying it costs no network. Loudness is
++        // stored with it, so ReplayGain is unaffected.
++        streamCache?.takeIf { it.enabled }?.read(videoId)?.let { (bytes, loudnessDb) ->
++            return Resolved.Audio(
++                bytes,
++                loudnessDb = loudnessDb,
++                details = StreamDetails("AAC (cached)", sizeBytes = bytes.size.toLong()),
++            )
++        }
++
++        val outcome = resolveAndFetchNet(videoId)
++        // A fetched song goes into the cache - the same role the CacheDataSource around the phone's
++        // player cache plays, except the write is the whole file at once rather than per range.
++        if (outcome is Resolved.Audio) streamCache?.write(videoId, outcome.bytes, outcome.loudnessDb)
++        return outcome
++    }
++
++    private suspend fun resolveAndFetchNet(videoId: String): Resolved {
+         // NewPipe first. Since October 2026 YouTube answers the device clients below with "This video
+         // is unavailable", or - iOS - with a URL that serves the first megabyte and then 403s, which
+         // is how googlevideo treats a client it wants a proof-of-origin token from. NewPipe resolves
+@@ -1186,6 +1241,26 @@ class DesktopPlayer {
+         var framesWritten = 0L
+         spectrum.reset()
+ 
++        // Crossfade state for this play: a tail held back by the previous play() is mixed into this
++        // track's head (equal-power), and this track's own tail is held back for the next one once
++        // the end is inside the fade window. See [crossfadeMs] and [pendingTail].
++        val bytesPerFrame = (bitsPerSample / 8) * channels.coerceAtLeast(1)
++        val tail = pendingTail.also { pendingTail = null }
++        val tailFormat = pendingTailFormat
++        val tailUsable = tail != null && tailFormat != null &&
++            tailFormat.sampleRate.toInt() == sampleRate &&
++            tailFormat.sampleSizeInBits == bitsPerSample &&
++            tailFormat.channels == channels &&
++            tailFormat.isBigEndian == bigEndian &&
++            System.currentTimeMillis() - pendingTailAt < 15_000
++        val usableTail = if (tailUsable) tail else null
++        val tailFramesTotal = usableTail?.size?.toLong()?.div(bytesPerFrame.coerceAtLeast(1)) ?: 0L
++        var tailOffset = 0
++        var tailFramesDone = 0L
++        var heldTail = ByteArray(0)
++        val totalFrames = if (src.durationMs > 0) src.durationMs * sampleRate / 1000L else 0L
++        val fadeFrames = if (crossfadeMs > 0L && totalFrames > 0 && hasNextTrack()) crossfadeMs * sampleRate / 1000L else 0L
++
+         // Where the line's own frame counter stood when the current segment began, and what track
+         // time that corresponded to. Position is read from the line rather than from how much has
+         // been written, because writing runs ahead of playing by however much the line has buffered
+@@ -1228,6 +1303,8 @@ class DesktopPlayer {
+                 exciter.reset()
+                 compressor.reset()
+                 timeStretch.reset()
++                // A held-back tail belongs to the audio being jumped away from - it is stale now.
++                heldTail = ByteArray(0)
+                 trackMsBase = src.seek(target)
+                 baseTempo = timeStretch.rate
+                 positionMs.value = trackMsBase
+@@ -1311,7 +1388,28 @@ class DesktopPlayer {
+                 bigEndian = bigEndian,
+             )
+ 
+-            open.write(stretched, 0, stretched.size)
++            // Crossfade. Out: once the end of a finite track is inside the fade window and a next
++            // track is coming, hold the block back instead of writing it - it is kept as the tail
++            // for the next play(). In: mix a held-back tail into this track's head, equal-power.
++            // A pending seek cancels the hold-back: the line is about to be flushed, so the tail
++            // would never be heard anyway.
++            val remaining = totalFrames - framesWritten
++            if (fadeFrames > 0L && pendingSeekMs == null && remaining in 0L..fadeFrames) {
++                heldTail += stretched
++            } else {
++                if (usableTail != null && tailOffset < usableTail.size) {
++                    val n = minOf(usableTail.size - tailOffset, stretched.size)
++                    Pcm.mix(
++                        dst = stretched, dstOffset = 0,
++                        src = usableTail, srcOffset = tailOffset,
++                        length = n, bitsPerSample = bitsPerSample, channels = channels, bigEndian = bigEndian,
++                        framesDone = tailFramesDone, totalFrames = tailFramesTotal,
++                    )
++                    tailFramesDone += n / bytesPerFrame.coerceAtLeast(1)
++                    tailOffset += n
++                }
++                open.write(stretched, 0, stretched.size)
++            }
+ 
+             val tempo = timeStretch.rate
+             if (tempo != baseTempo) {
+@@ -1329,6 +1427,13 @@ class DesktopPlayer {
+                 if (!inBackground || now - positionMs.value !in 0 until BACKGROUND_POSITION_STEP_MS) positionMs.value = now
+             }
+         }
++        // A tail held back at the end of this track is kept for the next play() to mix in - but
++        // only when this play genuinely ran out (not cancelled, not superseded by another track).
++        if (heldTail.isNotEmpty() && currentCoroutineContext().isActive && gen == generation && hasNextTrack()) {
++            pendingTail = heldTail
++            pendingTailFormat = format
++            pendingTailAt = System.currentTimeMillis()
++        }
+         // Let whatever is buffered finish rather than cutting the last fraction of a second off.
+         if (currentCoroutineContext().isActive && gen == generation) open.drain()
+         } finally {
+@@ -1344,7 +1449,7 @@ class DesktopPlayer {
+      * Plays a file from disk. The song id is "local:...", and [localFiles] says where it lives -
+      * see LocalMusic. Same loop, same processing, same position and seek behaviour as streaming.
+      */
+-    fun playLocal(scope: CoroutineScope, songId: String, title: String, file: java.io.File, durationMs: Long) {
++    fun playLocal(scope: CoroutineScope, songId: String, title: String, file: java.io.File, durationMs: Long, replayGainDb: Double? = null) {
+         stop()
+         paused = false
+         positionMs.value = 0
+@@ -1352,7 +1457,9 @@ class DesktopPlayer {
+         liveWindowMs.value = 0
+         nowPlayingId = songId
+         state.value = PlaybackState.Loading(title)
+-        trackGain = 1f
++        // A local file's own ReplayGain tags, when it has them - peak-clamped, so a boost cannot
++        // clip. Without tags the volume is left alone.
++        trackGain = replayGainDb?.let { 10.0.pow(it / 20).toFloat() } ?: 1f
+         val gen = generation
+         job = scope.launch(Dispatchers.IO) {
+             try {
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryStore.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryStore.kt
+index 49e10a8..1e161f5 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryStore.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryStore.kt
+@@ -114,6 +114,13 @@ class LibraryStore(
+     /** Downloaded audio, beside the library rather than next to the jar - same reasoning as the database. */
+     val downloads: Downloads by lazy { Downloads(File(directory, "downloads"), db) }
+ 
++    /**
++     * Streamed songs kept for replay - the phone's player cache, ported. Beside the library too,
++     * and separate from [downloads] for the same reason the phone keeps the two apart: downloads
++     * are what the user asked to keep, this is what they merely played.
++     */
++    val streamCache: StreamCache by lazy { StreamCache(File(directory, "stream-cache")) }
++
+     /** Where the library file lives, so the settings screen can say where a backup would come from. */
+     val databasePath: String get() = File(directory, "library.db").absolutePath
+ 
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LocalMusic.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LocalMusic.kt
+index 4744137..b95bab0 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LocalMusic.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LocalMusic.kt
+@@ -16,6 +16,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.withContext
+ import org.jaudiotagger.audio.AudioFileIO
+ import org.jaudiotagger.tag.FieldKey
++import org.jaudiotagger.tag.Tag
++import org.jaudiotagger.tag.id3.AbstractID3v2Frame
++import org.jaudiotagger.tag.id3.framebody.FrameBodyTXXX
+ import org.jetbrains.skia.Image
+ import java.io.File
+ import java.security.MessageDigest
+@@ -28,6 +31,8 @@ data class LocalTrack(
+     val file: File,
+     val album: String,
+     val durationMs: Long,
++    /** The file's ReplayGain, peak-clamped, in dB - null when its tags carry none. See [ReplayGain]. */
++    val replayGainDb: Double? = null,
+ )
+ 
+ /**
+@@ -192,9 +197,33 @@ object LocalMusic {
+             file = file,
+             album = tag?.getFirst(FieldKey.ALBUM).orEmpty(),
+             durationMs = (audio.audioHeader.preciseTrackLength * 1000).toLong(),
++            replayGainDb = ReplayGain.tagGainDb(
++                // Track tags win over album tags, as in every ReplayGain player.
++                trackGainDb = ReplayGain.parseTagDb(replayGainField(tag, "REPLAYGAIN_TRACK_GAIN"))
++                    ?: ReplayGain.parseTagDb(replayGainField(tag, "REPLAYGAIN_ALBUM_GAIN")),
++                trackPeak = ReplayGain.parseTagDb(replayGainField(tag, "REPLAYGAIN_TRACK_PEAK"))
++                    ?: ReplayGain.parseTagDb(replayGainField(tag, "REPLAYGAIN_ALBUM_PEAK")),
++            ),
+         )
+     }.getOrNull()
+ 
++    /**
++     * A ReplayGain field, however the container stores it: a plain tag field by name (Vorbis
++     * comment in FLAC/OGG, APE), or an ID3 TXXX user-text frame with that description (MP3).
++     * There is no FieldKey for these in jaudiotagger 3.0.1 - the enum has no ReplayGain entries,
++     * so the fields are read by name.
++     */
++    private fun replayGainField(tag: Tag?, name: String): String? {
++        if (tag == null) return null
++        runCatching { tag.getFirst(name) }.getOrNull()?.takeIf { it.isNotBlank() }?.let { return it }
++        return runCatching {
++            tag.getFields("TXXX").orEmpty().firstNotNullOfOrNull { field ->
++                val body = (field as? AbstractID3v2Frame)?.body
++                if (body is FrameBodyTXXX && body.description.equals(name, ignoreCase = true)) body.text else null
++            }
++        }.getOrNull()
++    }
++
+     /**
+      * Every credited artist, in order, without repeats - see the class doc for which separators
+      * split a name and which do not.
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+index 902ab4c..b86cf02 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+@@ -401,6 +401,9 @@ internal fun App(
+         YouTube.locale = YouTubeLocale(gl = settings.contentCountry, hl = settings.contentLanguage)
+     }
+     LaunchedEffect(settings.audioNormalisation) { player.normalise = settings.audioNormalisation }
++    LaunchedEffect(settings.crossfade, settings.crossfadeSeconds) {
++        player.crossfadeMs = if (settings.crossfade) settings.crossfadeSeconds * 1000L else 0L
++    }
+     LaunchedEffect(settings.eqCutMakeup) { player.equalizer.cutMakeup = settings.eqCutMakeup }
+     // Each start of a song, as its own value: the play counting below is keyed on it rather than
+     // on the song's id, which stays the same when repeat-one loops a song or one is played again -
+@@ -735,7 +738,17 @@ internal fun App(
+     }
+     // Handed over once. The player resolves audio, so it is the thing that knows how to fill the
+     // cache, and it consults it before reaching for the network.
+-    LaunchedEffect(library) { player.downloads = library.downloads }
++    LaunchedEffect(library) {
++        player.downloads = library.downloads
++        player.streamCache = library.streamCache
++    }
++    // The song cache's size limit, applied as it changes; 0 clears it, as on the phone a zero
++    // limit evicts everything.
++    LaunchedEffect(settings.streamCacheMb) {
++        val mb = settings.streamCacheMb
++        player.streamCache?.maxBytes = if (mb < 0) -1L else mb * 1024L * 1024L
++        if (mb == 0) withContext(Dispatchers.IO) { player.streamCache?.clear() }
++    }
+ 
+     // Discord rich presence. One instance for the window's lifetime, same client the phone app
+     // uses. Rebuilt whenever the stored token or the enable switch changes, and re-sent whenever
+@@ -2494,7 +2507,7 @@ internal fun NavTab.icon() = when (this) {
+     NavTab.Library -> OuterTuneIcons.libraryMusic
+     NavTab.LocalFiles -> OuterTuneIcons.sdCard
+     NavTab.Stats -> OuterTuneIcons.trendingUp
+-    NavTab.Soulseek -> OuterTuneIcons.networkCheck
++    NavTab.Soulseek -> OuterTuneIcons.soulseek
+     NavTab.Settings -> OuterTuneIcons.settings
+ }
+ 
+@@ -2549,7 +2562,7 @@ private fun SearchBar(
+                     when (source) {
+                         SearchSource.YouTubeMusic -> Icon(OuterTuneIcons.language, contentDescription = "Searching YouTube Music", modifier = Modifier.size(20.dp))
+                         SearchSource.Library -> Icon(OuterTuneIcons.libraryMusic, contentDescription = "Searching your library", modifier = Modifier.size(20.dp))
+-                        SearchSource.Soulseek -> Icon(OuterTuneIcons.networkCheck, contentDescription = "Searching Soulseek", modifier = Modifier.size(20.dp))
++                        SearchSource.Soulseek -> Icon(OuterTuneIcons.soulseek, contentDescription = "Searching Soulseek", modifier = Modifier.size(20.dp))
+                     }
+                 }
+             }
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/OuterTuneIcons.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/OuterTuneIcons.kt
+index f21378e..0cd69fd 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/OuterTuneIcons.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/OuterTuneIcons.kt
+@@ -325,6 +325,44 @@ object OuterTuneIcons {
+         }.build()
+     }
+ 
++    /**
++     * The Soulseek bird, for the Soulseek nav tab, the Soulseek search source and the Soulseek
++     * settings - not a Material Symbol, and not on the 960 grid the rest of this file uses. The
++     * shape is the Soulseek logo from the selfh.st icon set (CC BY 4.0, github.com/selfhst/icons)
++     * on its native 512x512 viewport, reproduced as-is rather than rescaled, since rescaling by
++     * hand is exactly the kind of arithmetic that silently distorts a logo. Its original blue
++     * gradient fill is dropped: the path is filled white so Icon's tint is the only colour it
++     * gets, like every other glyph here.
++     *
++     * Not registered into `paths` - same as [discord], a third-party mark on its own viewport has
++     * no place in the geometry tests written for the shared 960 grid.
++     */
++    val soulseek: ImageVector by lazy {
++        ImageVector.Builder(
++            defaultWidth = 24.dp,
++            defaultHeight = 24.dp,
++            viewportWidth = 512f,
++            viewportHeight = 512f,
++        ).apply {
++            addPath(PathParser().parsePathString(SOULSEEK_PATH).toNodes(), fill = SolidColor(Color.White))
++        }.build()
++    }
++
++    private const val SOULSEEK_PATH =
++        "M288.6 186.8c-4.3 23.1 30.3 30.3 30.3 30.3s21.6 5.8 87.9-31.7 96.6-69.2 96.6-69.2" +
++        "l-10.1 23.1 15.9-1.4L499 158h13l-15.9 23 7.2 4.3-18.7 20.2 4.3 8.6s-28.8 36-62 60.5" +
++        "-49 43.2-115.3 80.7C278.5 403 158.8 499.6 158.8 499.6l4.3-23.1s-13 4.3-38.9 15.9" +
++        "c-1.4-11.5 7.2-21.6 7.2-21.6s-4.3 4.3-41.8 15.9c10.1-17.3 18.7-24.5 18.7-24.5" +
++        "s-18.7 4.3-38.9 10.1c1.4-20.2 44.7-37.5 44.7-37.5s-11.5 5.8-34.6 5.8c23.1-28.8" +
++        " 100.9-59.1 100.9-59.1s25.9-27.4 4.3-34.6-30.3 1.4-30.3 1.4-17.3-5.8-36-14.4" +
++        "-50.4-39-50.4-39L0.2 214.2s-2.9-10.1 11.5-10.1C1.7 192.6 0.2 182.5 0.2 182.5" +
++        "L6 172.4v-15.9s-5.8-14.4 14.4-5.8c-13-7.2-8.6-23.1-11.5-43.2 10.1 30.3 54.8 66.3" +
++        " 54.8 66.3s4.3 7.2 51.9 27.4 103.8 15.9 103.8 15.9-1.4-1.4 2.9-14.4-15.9-10.1" +
++        "-20.2-37.5c7.2-38.9-40.4-57.7-40.4-57.7s10.1-7.2 21.6-5.8-23.1-13-17.3-15.9" +
++        " 20.2 5.8 20.2 5.8l-15.9-11.5s1.4-2.9 14.4-1.4c13 1.4-2.9-7.2-11.5-18.7 13-5.8" +
++        " 11.5 5.8 20.2 5.8-1.4-11.5-17.3-27.4-17.3-27.4s21.6 5.8 27.4 14.4c-2.9-13" +
++        "-17.3-40.4-17.3-40.4s31.7 7.2 47.6 23.1l64.9 64.9 37.5 69.2-25.9 5.8 11.5 28.8z"
++
+     /** Every icon by name, so a test can check them all rather than the ones somebody remembered. */
+     internal val all: Map<String, ImageVector>
+         get() = mapOf(
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlayerQueue.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlayerQueue.kt
+index 891d599..b0c2583 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlayerQueue.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlayerQueue.kt
+@@ -280,6 +280,12 @@ class PlayerQueue(
+                 next()
+             }
+         }
++        // Whether a different track follows this one - the crossfade tail is only held back when
++        // one does (repeat-one looping this track is not a "next", so no tail is held for it).
++        player.hasNextTrack = {
++            val q = state.value
++            q.upcoming != null && q.upcoming?.id != q.current?.id
++        }
+     }
+ 
+     /**
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/ReplayGain.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/ReplayGain.kt
+new file mode 100644
+index 0000000..a691ea6
+--- /dev/null
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/ReplayGain.kt
+@@ -0,0 +1,63 @@
++/*
++ * Copyright (C) 2026 OuterTune Project
++ *
++ * SPDX-License-Identifier: GPL-3.0
++ */
++
++package com.dd3boh.outertune.desktop
++
++import kotlin.math.log10
++
++/**
++ * ReplayGain loudness equalisation, replacing the old one-way "audio normalisation".
++ *
++ * The old rule took a stream's loudness figure and only ever turned a loud track down. ReplayGain
++ * instead aims every track at a fixed reference - 89 dB SPL, about -14 LUFS - which means quiet
++ * tracks are boosted as well as loud ones cut. The gain is a single constant per track, so applying
++ * it is lossless: a pure scalar multiply, no dynamics touched.
++ */
++object ReplayGain {
++
++    /** ReplayGain's reference loudness: 89 dB SPL, about -14 LUFS. */
++    const val REFERENCE_LUFS = -14.0
++
++    /**
++     * Cap on a boost for a stream. A stream carries no peak figure, so there is no hard ceiling
++     * for how far a quiet track may be raised; +6 dB keeps the boost modest and leaves the output
++     * limiter (in the equaliser pass) to catch whatever still approaches full scale.
++     */
++    const val MAX_BOOST_DB = 6.0
++
++    /** Cap on a cut, so a pathologically loud figure cannot silence the track. */
++    const val MAX_CUT_DB = 30.0
++
++    /**
++     * The per-track gain for a stream whose loudness is known as decibels over YouTube's own
++     * reference (positive = louder than it). That reference sits at about -14 LUFS, so the track's
++     * loudness in LUFS is `REFERENCE_LUFS + loudnessOverReferenceDb`, and the ReplayGain gain to the
++     * reference is simply its negative: negative (a cut) for loud tracks, positive (a boost) for
++     * quiet ones.
++     */
++    fun streamGainDb(loudnessOverReferenceDb: Double): Double =
++        (-loudnessOverReferenceDb).coerceIn(-MAX_CUT_DB, MAX_BOOST_DB)
++
++    /**
++     * The per-track gain from a local file's own ReplayGain tags, peak-clamped so a boost cannot
++     * push the signal past full scale: `min(trackGainDb, -20*log10(peak))` when a peak is tagged.
++     * Null when the file carries no gain tag - the volume is then left alone.
++     *
++     * Track tags win over album tags, as they do in every ReplayGain player.
++     */
++    fun tagGainDb(trackGainDb: Double?, trackPeak: Double?): Double? {
++        if (trackGainDb == null) return null
++        val peakLimit = trackPeak?.takeIf { it > 0.0 }?.let { -20.0 * log10(it) }
++        return listOfNotNull(trackGainDb, peakLimit).min()
++    }
++
++    /** Tag values come as `"-7.83 dB"`; the number is what matters. */
++    private val DB_VALUE = Regex("""^(-?\d+(?:\.\d+)?)\s*dB$""", RegexOption.IGNORE_CASE)
++
++    /** Parses a ReplayGain tag value like `"-7.83 dB"` to a plain dB figure. */
++    fun parseTagDb(value: String?): Double? =
++        value?.let { DB_VALUE.matchEntire(it.trim())?.groupValues?.get(1)?.toDoubleOrNull() }
++}
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt
+index 6e635f0..c9132e2 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt
+@@ -164,12 +164,24 @@ class Settings(private val store: SettingsStore) {
+     /** How many upcoming songs are fetched ahead of time. */
+     var precacheCount by int("player.precacheCount", 2)
+ 
++    /**
++     * Size of the song cache (streamed songs kept on disk for replay) in MB - the phone's
++     * MaxSongCacheSizeKey. 0 keeps nothing, -1 is unlimited.
++     */
++    var streamCacheMb by int("storage.streamCacheMb", 0)
++
+     /** High-frequency restoration for lossy streams - see [HarmonicExciter]. */
+     var audioUpscaling by enum("player.audioUpscaling", AudioUpscaling.Off, AudioUpscaling.entries)
+ 
+-    /** Evens out volume between tracks using YouTube's loudness figure. Only ever turns down. */
++    /** Evens out volume between tracks - ReplayGain: cuts loud ones, boosts quiet ones. */
+     var audioNormalisation by bool("player.normalise", false)
+ 
++    /** Crossfade into the next song: the outgoing track's tail overlaps the next one's head. */
++    var crossfade by bool("player.crossfade", false)
++
++    /** How long that overlap lasts, in seconds. The phone's default is 8 and so is this. */
++    var crossfadeSeconds by int("player.crossfadeSeconds", 8)
++
+     /** Turn the volume up when the equaliser only cuts - see Equalizer.cutMakeup. */
+     var eqCutMakeup by bool("eq.cutMakeup", true)
+ 
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
+index 0c68d9b..65a61d6 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
+@@ -105,7 +105,7 @@ private fun SettingsCategory.icon(): ImageVector = when (this) {
+     SettingsCategory.ListenTogether -> OuterTuneIcons.cast
+     SettingsCategory.Sync -> OuterTuneIcons.cloudDownload
+     SettingsCategory.Storage -> OuterTuneIcons.download
+-    SettingsCategory.Soulseek -> OuterTuneIcons.networkCheck
++    SettingsCategory.Soulseek -> OuterTuneIcons.soulseek
+     SettingsCategory.Privacy -> OuterTuneIcons.history
+     SettingsCategory.Backup -> OuterTuneIcons.restore
+     SettingsCategory.System -> OuterTuneIcons.devices
+@@ -391,7 +391,7 @@ fun SettingsPane(
+                 }
+                 SettingsCategory.ListenTogether -> ListenTogetherSettings(settings, listenTogether)
+                 SettingsCategory.Sync -> CrossDeviceSyncSettings(settings, account)
+-                SettingsCategory.Storage -> DownloadSettings(downloads, onDownloadsChanged)
++                SettingsCategory.Storage -> DownloadSettings(downloads, onDownloadsChanged, library.streamCache, settings)
+                 SettingsCategory.Soulseek -> SoulseekSettings(settings)
+                 SettingsCategory.Privacy -> PrivacySettings(settings, library, account)
+                 SettingsCategory.Backup -> BackupSettings(settings, library, libraryPath, onProfileApplied)
+@@ -721,12 +721,33 @@ private fun PlayerSettings(settings: Settings) {
+             icon = OuterTuneIcons.download,
+         )
+         SettingSwitch(
+-            title = "Audio normalisation",
+-            subtitle = "Evens out volume between songs, only ever turning down.",
++            title = "ReplayGain",
++            subtitle = "Evens out volume between songs - cuts loud ones, boosts quiet ones.",
+             checked = settings.audioNormalisation,
+             onCheckedChange = { settings.audioNormalisation = it },
+             icon = OuterTuneIcons.graphicEq,
+         )
++        SettingSwitch(
++            title = "Crossfade",
++            subtitle = "Blend the end of a song into the start of the next.",
++            checked = settings.crossfade,
++            onCheckedChange = { settings.crossfade = it },
++            icon = OuterTuneIcons.queueMusic,
++        )
++        if (settings.crossfade) {
++            SettingSlider(
++                title = "Crossfade length",
++                subtitle = "How much the two songs overlap.",
++                icon = OuterTuneIcons.timer,
++                value = settings.crossfadeSeconds,
++                range = 1..12,
++                step = 1,
++                format = { "$it s" },
++                onChange = { settings.crossfadeSeconds = it },
++                default = 8,
++                divider = false,
++            )
++        }
+         SettingSwitch(
+             title = "Skip songs that cannot play",
+             subtitle = "Moves on to the next song instead of stopping.",
+@@ -1628,8 +1649,58 @@ private fun LocalMusicSettings(settings: Settings, library: LibraryStore) {
+ }
+ 
+ @Composable
+-private fun DownloadSettings(downloads: Downloads, onDownloadsChanged: () -> Unit) {
++private fun DownloadSettings(
++    downloads: Downloads,
++    onDownloadsChanged: () -> Unit,
++    streamCache: StreamCache,
++    settings: Settings,
++) {
+     val scope = rememberCoroutineScope()
++    Section("Song cache") {
++        // The phone's player cache, ported: streamed songs kept on disk so replaying them costs no
++        // network. Recomputed when the screen opens, like the downloads total below.
++        var cachedBytes by remember { mutableStateOf(0L) }
++        var cachedCount by remember { mutableStateOf(0) }
++        LaunchedEffect(streamCache, settings.streamCacheMb) {
++            withContext(Dispatchers.IO) {
++                cachedBytes = streamCache.totalBytes()
++                cachedCount = streamCache.count()
++            }
++        }
++        Text(
++            text = if (cachedCount == 0) {
++                "Nothing cached yet. Songs you stream are kept here while there is room."
++            } else {
++                "$cachedCount ${if (cachedCount == 1) "song" else "songs"}, ${Downloads.formatSize(cachedBytes)}"
++            },
++            style = MaterialTheme.typography.bodyMedium,
++        )
++        SettingSlider(
++            title = "Song cache size",
++            subtitle = "How much disk streamed songs may use. 0 keeps nothing.",
++            icon = OuterTuneIcons.sdCard,
++            value = settings.streamCacheMb.coerceAtLeast(0),
++            range = 0..2048,
++            step = 64,
++            format = { if (it == 0) "off" else "$it MB" },
++            onChange = { settings.streamCacheMb = it },
++            default = 0,
++        )
++        if (cachedCount > 0) {
++            SettingRow(
++                title = "Clear song cache",
++                icon = OuterTuneIcons.delete,
++                tint = MaterialTheme.colorScheme.error,
++                onClick = {
++                    scope.launch {
++                        withContext(Dispatchers.IO) { streamCache.clear() }
++                        cachedBytes = 0
++                        cachedCount = 0
++                    }
++                },
++            )
++        }
++    }
+     Section("Downloads") {
+         // Recomputed when the screen is opened rather than watched. Nothing else changes it
+         // while this is on screen, and a live total would mean stat-ing every file on a timer.
+@@ -2876,7 +2947,7 @@ private fun SoulseekSettings(settings: Settings) {
+             subtitle = "Sign in at start, and again if the connection drops.",
+             checked = settings.soulseekAutoConnect,
+             onCheckedChange = { settings.soulseekAutoConnect = it },
+-            icon = OuterTuneIcons.networkCheck,
++            icon = OuterTuneIcons.soulseek,
+         )
+         SettingSwitch(
+             title = "Open my port on the router (UPnP)",
+@@ -2885,7 +2956,7 @@ private fun SoulseekSettings(settings: Settings) {
+             },
+             checked = settings.soulseekUpnp,
+             onCheckedChange = { settings.soulseekUpnp = it },
+-            icon = OuterTuneIcons.networkCheck,
++            icon = OuterTuneIcons.soulseek,
+             divider = false,
+         )
+     }
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekNetwork.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekNetwork.kt
+new file mode 100644
+index 0000000..90da2d9
+--- /dev/null
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekNetwork.kt
+@@ -0,0 +1,880 @@
++/*
++ * Copyright (C) 2026 OuterTune Project
++ *
++ * SPDX-License-Identifier: GPL-3.0
++ */
++
++package com.dd3boh.outertune.desktop
++
++import kotlinx.coroutines.channels.awaitClose
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.flow.Flow
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.callbackFlow
++import kotlinx.coroutines.flow.channelFlow
++import kotlinx.coroutines.flow.conflate
++import kotlinx.coroutines.launch
++import java.io.ByteArrayOutputStream
++import java.io.DataInputStream
++import java.io.EOFException
++import java.io.File
++import java.io.RandomAccessFile
++import java.net.InetSocketAddress
++import java.net.ServerSocket
++import java.net.Socket
++import java.security.MessageDigest
++import java.util.concurrent.CompletableFuture
++import java.util.concurrent.ConcurrentHashMap
++import java.util.concurrent.TimeUnit
++import java.util.concurrent.atomic.AtomicInteger
++import java.util.zip.InflaterInputStream
++import kotlin.concurrent.thread
++
++/*
++ * The Soulseek network, written from the protocol as documented by the Nicotine+ and Museek
++ * projects. Nothing here has been run against the real network from the machine it was written on:
++ * every step is logged to soulseek.log in the app's data folder so a failure can be read.
++ *
++ * Shape of the protocol, for whoever reads this next:
++ *  - One TCP connection to the central server, for login, searches and introductions.
++ *  - Searches go to the server, which has the network answer; each peer with a match then sends us
++ *    its results directly ("P" connection) - to our listening port, or, if it cannot reach that, by
++ *    asking the server to tell us to connect to it (ConnectToPeer) and "piercing the firewall".
++ *  - A download is: connect to the peer, ask to queue the file, wait for it to say it is ready, and
++ *    it then opens a raw "F" connection to us and streams the file.
++ *  - Every message is a little-endian length, then a code, then fields. Strings are a length and
++ *    bytes; the "init" messages that open a peer connection use a one-byte code, everything else
++ *    four.
++ */
++
++private const val SERVER_HOST = "server.slsknet.org"
++private const val SERVER_PORT = 2242
++private const val CLIENT_VERSION = 160
++private const val MINOR_VERSION = 1
++private const val SEARCH_SECONDS = 25
++private const val MAX_RESULT_FILES = 2000
++private const val MAX_FRAME = 48 * 1024 * 1024
++
++private class Out {
++    private val bytes = ByteArrayOutputStream()
++    fun u8(v: Int): Out = apply { bytes.write(v and 0xFF) }
++    fun u32(v: Long): Out = apply { for (i in 0 until 4) bytes.write(((v shr (8 * i)) and 0xFF).toInt()) }
++    fun u32(v: Int): Out = u32(v.toLong() and 0xFFFFFFFFL)
++    fun u64(v: Long): Out = apply { for (i in 0 until 8) bytes.write(((v shr (8 * i)) and 0xFF).toInt()) }
++    fun str(s: String): Out = apply {
++        val b = s.toByteArray(Charsets.UTF_8)
++        u32(b.size)
++        bytes.write(b)
++    }
++    fun build(): ByteArray = bytes.toByteArray()
++}
++
++private class In(private val data: ByteArray, var pos: Int = 0) {
++    val remaining get() = data.size - pos
++    fun u8(): Int = (data[pos++].toInt() and 0xFF)
++    fun u32(): Long {
++        var v = 0L
++        for (i in 0 until 4) v = v or ((data[pos + i].toLong() and 0xFF) shl (8 * i))
++        pos += 4
++        return v
++    }
++    fun u64(): Long {
++        var v = 0L
++        for (i in 0 until 8) v = v or ((data[pos + i].toLong() and 0xFF) shl (8 * i))
++        pos += 8
++        return v
++    }
++    fun str(): String {
++        val n = u32().toInt()
++        require(n in 0..remaining) { "bad string length $n" }
++        val s = String(data, pos, n, Charsets.UTF_8)
++        pos += n
++        return s
++    }
++}
++
++/** A socket that sends and reads whole messages. */
++private class Conn(val socket: Socket) {
++    val input = DataInputStream(socket.getInputStream().buffered(64 * 1024))
++    private val output = socket.getOutputStream()
++
++    @Synchronized
++    fun send(payload: ByteArray) {
++        output.write(Out().u32(payload.size).build())
++        output.write(payload)
++        output.flush()
++    }
++
++    @Synchronized
++    fun sendRaw(bytes: ByteArray) {
++        output.write(bytes)
++        output.flush()
++    }
++
++    /** The next message's bytes, or null if the other side has closed. */
++    fun readFrame(): ByteArray? {
++        val head = ByteArray(4)
++        try {
++            input.readFully(head)
++        } catch (_: EOFException) {
++            return null
++        }
++        val n = In(head).u32()
++        if (n < 0 || n > MAX_FRAME) throw IllegalStateException("frame of $n bytes")
++        val body = ByteArray(n.toInt())
++        input.readFully(body)
++        return body
++    }
++
++    fun close() = runCatching { socket.close() }
++}
++
++private fun ipOf(raw: Long): String =
++    "${raw and 0xFF}.${(raw shr 8) and 0xFF}.${(raw shr 16) and 0xFF}.${(raw shr 24) and 0xFF}"
++
++private fun md5Hex(s: String) =
++    MessageDigest.getInstance("MD5").digest(s.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
++
++private class Pending(val result: SoulseekResult, val into: File) {
++    val state = MutableStateFlow<SoulseekTransfer>(SoulseekTransfer.Queued)
++    @Volatile var token: Long = -1
++    @Volatile var peer: Conn? = null
++    @Volatile var cancelled = false
++}
++
++/** The real client. See the notes at the top of this file for what has and has not been tested. */
++class SoulseekNetwork : SoulseekClient {
++
++    private val _state = MutableStateFlow<SoulseekState>(SoulseekState.Disconnected)
++    override val state: StateFlow<SoulseekState> = _state
++
++    @Volatile private var server: Conn? = null
++    @Volatile private var listener: ServerSocket? = null
++    @Volatile private var me: String = ""
++    @Volatile private var closing = false
++
++    private val nextToken = AtomicInteger((System.nanoTime() and 0x3FFFFFFF).toInt())
++    private val searches = ConcurrentHashMap<Long, (List<SoulseekResult>) -> Unit>()
++    private val addressWaiters = ConcurrentHashMap<String, CompletableFuture<Pair<String, Int>>>()
++    private val indirect = ConcurrentHashMap<Long, CompletableFuture<Conn>>()
++    private val pending = ConcurrentHashMap<String, Pending>()
++    private val byToken = ConcurrentHashMap<Long, Pending>()
++
++    private fun token(): Long = nextToken.incrementAndGet().toLong() and 0xFFFFFFFFL
++
++    // ---- Sharing -----------------------------------------------------------------------------
++
++    private val index = ShareIndex()
++    private val _shares = MutableStateFlow(ShareStatus())
++    override val shares: StateFlow<ShareStatus> = _shares
++    private val _uploads = MutableStateFlow(UploadStats())
++    override val uploads: StateFlow<UploadStats> = _uploads
++    @Volatile private var sharedFolders: List<File> = emptyList()
++    @Volatile private var parent: Conn? = null
++
++    private class Upload(val user: String, val entry: ShareIndex.Entry, val queueConn: Conn) {
++        @Volatile var token: Long = -1
++    }
++    private val uploadQueue = java.util.concurrent.LinkedBlockingQueue<Upload>()
++    private val uploadSlots = java.util.concurrent.Semaphore(2)
++    private val uploadsByToken = ConcurrentHashMap<Long, Upload>()
++    @Volatile private var pumpStarted = false
++    @Volatile private var doneUploads = 0
++    @Volatile private var activeUploads = 0
++
++    private fun publishUploads() {
++        _uploads.value = UploadStats(activeUploads, uploadQueue.size, doneUploads)
++    }
++
++    override fun setSharedFolders(folders: List<File>) {
++        if (folders == sharedFolders && !_shares.value.scanning) return
++        sharedFolders = folders
++        _shares.value = ShareStatus(folders.size, 0, scanning = folders.isNotEmpty())
++        scope.launch {
++            val count = if (folders.isEmpty()) index.scan(emptyList()) else index.scan(folders)
++            log("sharing $count files from ${folders.size} folders")
++            _shares.value = ShareStatus(folders.size, count, scanning = false)
++            announceShares()
++        }
++    }
++
++    /** Tells the server what is shared, and asks it for a place in the distributed search network. */
++    private fun announceShares() {
++        val conn = server ?: return
++        try {
++            conn.send(Out().u32(35).u32(if (index.fileCount > 0) sharedFolders.size else 0).u32(index.fileCount).build())
++            if (index.fileCount > 0 && parent == null) {
++                conn.send(Out().u32(71).u8(1).build()) // HaveNoParent: send us possible parents
++                conn.send(Out().u32(100).u8(0).build()) // AcceptChildren: no, we are only a leaf
++            }
++        } catch (e: Exception) {
++            log("announce: $e")
++        }
++    }
++
++    /** Someone is searching: if we have matches, send them our results directly. */
++    private fun handleSearchRequest(user: String, token: Long, query: String) {
++        if (user == me || index.fileCount == 0) return
++        val matches = index.search(query)
++        if (matches.isEmpty()) return
++        thread(isDaemon = true, name = "soulseek-answer") {
++            try {
++                val body = ByteArrayOutputStream()
++                val out = Out().str(me).u32(token).u32(matches.size)
++                for (m in matches) out.u8(1).str(m.virtualPath).u64(m.size).str(m.extension).u32(0)
++                out.u8(if (activeUploads < 2) 1 else 0).u32(0).u32(uploadQueue.size).u32(0)
++                java.util.zip.DeflaterOutputStream(body).use { it.write(out.build()) }
++                val conn = connectPeer(user)
++                conn.send(Out().u32(9).build() + body.toByteArray())
++                log("answered $user's search \"$query\" with ${matches.size} files")
++                thread(isDaemon = true) { peerLoop(conn, user) }
++            } catch (e: Exception) {
++                log("could not answer $user's search: $e")
++            }
++        }
++    }
++
++    /** Takes the first of the server's suggested parents that answers, and listens to it for searches. */
++    private fun joinDistributed(candidates: List<Triple<String, String, Int>>) {
++        if (parent != null) return
++        for ((name, ip, port) in candidates) {
++            try {
++                val socket = Socket()
++                socket.connect(InetSocketAddress(ip, port), 6_000)
++                val conn = Conn(socket)
++                conn.send(Out().u8(1).str(me).str("D").u32(0).build())
++                parent = conn
++                log("distributed parent: $name at $ip:$port")
++                server?.send(Out().u32(71).u8(0).build())
++                thread(isDaemon = true, name = "soulseek-parent") { distributedLoop(conn) }
++                return
++            } catch (e: Exception) {
++                log("parent $name unreachable: $e")
++            }
++        }
++    }
++
++    private fun distributedLoop(conn: Conn) {
++        try {
++            while (true) {
++                val frame = conn.readFrame() ?: break
++                val input = In(frame)
++                var code = input.u8()
++                if (code == 93) code = input.u8() // a search the server embedded for its direct children
++                when (code) {
++                    3 -> {
++                        input.u32()
++                        val user = input.str()
++                        val token = input.u32()
++                        handleSearchRequest(user, token, input.str())
++                    }
++                    4 -> server?.send(Out().u32(126).u32(input.u32() + 1).build())
++                    5 -> server?.send(Out().u32(127).str(input.str()).build())
++                }
++            }
++        } catch (e: Exception) {
++            log("parent loop: $e")
++        } finally {
++            conn.close()
++            if (parent === conn) {
++                parent = null
++                announceShares()
++            }
++        }
++    }
++
++    // ---- Uploading ---------------------------------------------------------------------------
++
++    private fun startUploadPump() {
++        if (pumpStarted) return
++        pumpStarted = true
++        thread(isDaemon = true, name = "soulseek-uploads") {
++            while (true) {
++                try {
++                    val upload = uploadQueue.take()
++                    uploadSlots.acquire()
++                    activeUploads++
++                    publishUploads()
++                    thread(isDaemon = true, name = "soulseek-upload") {
++                        try { send(upload) } catch (e: Exception) { log("upload of ${upload.entry.virtualPath} to ${upload.user}: $e") }
++                        finally {
++                            uploadsByToken.remove(upload.token)
++                            activeUploads--
++                            uploadSlots.release()
++                            publishUploads()
++                        }
++                    }
++                } catch (_: InterruptedException) {
++                    break
++                }
++            }
++        }
++    }
++
++    /** One upload: tell them it is ready, wait for yes, open the file connection and stream. */
++    private fun send(upload: Upload) {
++        val token = token()
++        upload.token = token
++        uploadsByToken[token] = upload
++        val answered = java.util.concurrent.CountDownLatch(1)
++        acceptances[token] = answered
++        upload.queueConn.send(
++            Out().u32(40).u32(1).u32(token).str(upload.entry.virtualPath).u64(upload.entry.size).build(),
++        )
++        log("upload of ${upload.entry.virtualPath} offered to ${upload.user}")
++        val replied = answered.await(60, TimeUnit.SECONDS)
++        val accepted = acceptances.remove(token) != null
++        if (!replied || !accepted) {
++            // Not taken in a minute, or refused: it counts as gone; they can queue it again.
++            return
++        }
++        val conn = openFileConnection(upload.user, token)
++        try {
++            val offset = ByteArray(8)
++            conn.input.readFully(offset)
++            val from = In(offset).u64()
++            java.io.RandomAccessFile(upload.entry.file, "r").use { file ->
++                file.seek(from)
++                val buffer = ByteArray(64 * 1024)
++                while (true) {
++                    val n = file.read(buffer)
++                    if (n < 0) break
++                    conn.sendRaw(buffer.copyOf(n))
++                }
++            }
++            doneUploads++
++            log("uploaded ${upload.entry.virtualPath} to ${upload.user}")
++        } finally {
++            conn.close()
++        }
++    }
++
++    private val acceptances = ConcurrentHashMap<Long, java.util.concurrent.CountDownLatch>()
++
++    /** An "F" connection to the user, and the transfer's token sent down it, as the protocol has the uploader do. */
++    private fun openFileConnection(user: String, token: Long): Conn {
++        val direct = addressOf(user)?.let { (ip, port) ->
++            runCatching {
++                val socket = Socket()
++                socket.connect(InetSocketAddress(ip, port), 8_000)
++                Conn(socket).also { it.send(Out().u8(1).str(me).str("F").u32(0).build()) }
++            }.getOrNull()
++        }
++        val conn = direct ?: run {
++            val indirectToken = token()
++            val waiter = CompletableFuture<Conn>()
++            indirect[indirectToken] = waiter
++            server?.send(Out().u32(18).u32(indirectToken).str(user).str("F").build())
++            try { waiter.get(20, TimeUnit.SECONDS) } finally { indirect.remove(indirectToken) }
++        }
++        conn.sendRaw(Out().u32(token).build())
++        return conn
++    }
++
++    // ---- Diagnostics -------------------------------------------------------------------------
++
++    private val connectRequests = AtomicInteger()
++    private val connectedOut = AtomicInteger()
++    private val failedOut = AtomicInteger()
++    private val incomingCount = AtomicInteger()
++    private val answers = AtomicInteger()
++    private val filesSeen = AtomicInteger()
++    @Volatile private var listenPort = 0
++    private val _diagnostics = MutableStateFlow("")
++    override val diagnostics: StateFlow<String> = _diagnostics
++
++    private fun diag() {
++        _diagnostics.value = "Listening on port $listenPort  ·  ${connectRequests.get()} peers asked us to connect " +
++            "(${connectedOut.get()} reached, ${failedOut.get()} failed)  ·  ${incomingCount.get()} connected to us  ·  " +
++            "${answers.get()} answers, ${filesSeen.get()} files"
++    }
++
++    // ---- Logging -----------------------------------------------------------------------------
++
++    private fun log(message: String) {
++        runCatching {
++            val file = File(defaultDataDirectory(), "soulseek.log")
++            if (file.exists() && file.length() > 128 * 1024) file.writeText("")
++            file.appendText("${java.time.LocalTime.now().withNano(0)} $message\n")
++        }
++    }
++
++    // ---- Connecting --------------------------------------------------------------------------
++
++    /** Owned here, not by a screen: the sign-in must finish even if the page that asked is left. */
++    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
++
++    /** Starts signing in and returns; progress is [state]. */
++    override suspend fun connect(user: String, password: String) {
++        if (_state.value is SoulseekState.Connecting || _state.value is SoulseekState.Connected) return
++        _state.value = SoulseekState.Connecting
++        closing = false
++        me = user
++        scope.launch {
++            try {
++                _state.value = open(user, password)
++            } catch (e: Exception) {
++                log("connect failed: $e")
++                _state.value = SoulseekState.Failed(e.message ?: e.javaClass.simpleName)
++            }
++        }
++    }
++
++    private fun open(user: String, password: String): SoulseekState {
++        log("connecting to $SERVER_HOST:$SERVER_PORT as $user")
++        val socket = Socket()
++        socket.connect(InetSocketAddress(SERVER_HOST, SERVER_PORT), 10_000)
++        socket.soTimeout = 15_000
++        val conn = Conn(socket)
++        conn.send(
++            Out().u32(1).str(user).str(password).u32(CLIENT_VERSION).str(md5Hex(user + password)).u32(MINOR_VERSION).build(),
++        )
++        val reply = conn.readFrame() ?: return SoulseekState.Failed("The server closed the connection.")
++        val input = In(reply)
++        val code = input.u32()
++        if (code != 1L) return SoulseekState.Failed("Unexpected reply $code from the server.")
++        if (input.u8() == 0) {
++            val reason = runCatching { input.str() }.getOrDefault("login refused")
++            log("login refused: $reason")
++            conn.close()
++            return SoulseekState.Failed(
++                when (reason) {
++                    "INVALIDPASS" -> "That username is taken with a different password."
++                    "INVALIDUSERNAME" -> "The server does not accept that username."
++                    else -> reason
++                },
++            )
++        }
++        log("logged in: ${runCatching { input.str() }.getOrDefault("")}")
++        socket.soTimeout = 0
++        server = conn
++
++        val port = startListener()
++        conn.send(Out().u32(2).u32(port).build())
++        conn.send(Out().u32(28).u32(2).build())
++        conn.send(Out().u32(35).u32(0).u32(0).build())
++        listenPort = port
++        diag()
++        log("listening on $port")
++
++        thread(isDaemon = true, name = "soulseek-server") { serverLoop(conn) }
++        announceShares()
++        thread(isDaemon = true, name = "soulseek-ping") {
++            while (server === conn && !closing) {
++                try { Thread.sleep(5 * 60_000L); conn.send(Out().u32(32).build()) } catch (_: Exception) { break }
++            }
++        }
++        return SoulseekState.Connected(user)
++    }
++
++    private fun startListener(): Int {
++        listener?.let { runCatching { it.close() } }
++        val socket = runCatching { ServerSocket(2234) }.getOrElse { ServerSocket(0) }
++        listener = socket
++        thread(isDaemon = true, name = "soulseek-accept") {
++            while (!socket.isClosed) {
++                val client = try { socket.accept() } catch (_: Exception) { break }
++                thread(isDaemon = true, name = "soulseek-incoming") { incoming(Conn(client)) }
++            }
++        }
++        return socket.localPort
++    }
++
++    override fun disconnect() {
++        closing = true
++        server?.close()
++        server = null
++        parent?.close()
++        parent = null
++        listener?.let { runCatching { it.close() } }
++        listener = null
++        _state.value = SoulseekState.Disconnected
++    }
++
++    // ---- The server --------------------------------------------------------------------------
++
++    private fun serverLoop(conn: Conn) {
++        try {
++            while (true) {
++                val frame = conn.readFrame() ?: break
++                val input = In(frame)
++                when (input.u32().toInt()) {
++                    3 -> { // GetPeerAddress
++                        val user = input.str()
++                        val ip = ipOf(input.u32())
++                        val port = input.u32().toInt()
++                        addressWaiters.remove(user)?.complete(ip to port)
++                    }
++                    18 -> { // ConnectToPeer: someone could not reach us and wants us to call them
++                        val user = input.str()
++                        val type = input.str()
++                        val ip = ipOf(input.u32())
++                        val port = input.u32().toInt()
++                        val token = input.u32()
++                        log("server: connect to $user ($type) at $ip:$port")
++                        connectRequests.incrementAndGet()
++                        diag()
++                        thread(isDaemon = true, name = "soulseek-pierce") { pierce(user, type, ip, port, token) }
++                    }
++                    26 -> { // someone's search, handed to us by the server
++                        val user = input.str()
++                        val token = input.u32()
++                        handleSearchRequest(user, token, input.str())
++                    }
++                    102 -> { // PossibleParents: candidates for the distributed search network
++                        val n = input.u32().toInt()
++                        val list = ArrayList<Triple<String, String, Int>>()
++                        repeat(n.coerceAtMost(20)) {
++                            val name = input.str()
++                            val ip = ipOf(input.u32())
++                            list += Triple(name, ip, input.u32().toInt())
++                        }
++                        thread(isDaemon = true, name = "soulseek-join") { joinDistributed(list) }
++                    }
++                    41 -> { // Relogged: the account signed in elsewhere
++                        log("server: relogged")
++                        _state.value = SoulseekState.Failed("This account signed in somewhere else.")
++                        closing = true
++                    }
++                }
++            }
++        } catch (e: Exception) {
++            if (!closing) log("server loop: $e")
++        } finally {
++            if (server === conn) {
++                server = null
++                if (!closing) _state.value = SoulseekState.Failed("Lost the connection to the server.")
++            }
++        }
++    }
++
++    /** Calls a peer that asked, over the server, to be reached from our side. */
++    private fun pierce(user: String, type: String, ip: String, port: Int, token: Long) {
++        try {
++            val socket = Socket()
++            socket.connect(InetSocketAddress(ip, port), 10_000)
++            val conn = Conn(socket)
++            conn.send(Out().u8(0).u32(token).build())
++            connectedOut.incrementAndGet()
++            diag()
++            when (type) {
++                "P" -> peerLoop(conn, user)
++                "F" -> fileConnection(conn, null)
++                else -> conn.close()
++            }
++        } catch (e: Exception) {
++            log("pierce $user/$type failed: $e")
++            failedOut.incrementAndGet()
++            diag()
++        }
++    }
++
++    // ---- Incoming connections ----------------------------------------------------------------
++
++    private fun incoming(conn: Conn) {
++        incomingCount.incrementAndGet()
++        diag()
++        log("incoming connection from ${conn.socket.remoteSocketAddress}")
++        try {
++            val frame = conn.readFrame() ?: return conn.close().let { }
++            val input = In(frame)
++            when (input.u8()) {
++                0 -> { // PierceFireWall: the answer to a connection we asked the server for
++                    val token = input.u32()
++                    val waiter = indirect.remove(token)
++                    if (waiter != null) waiter.complete(conn) else conn.close()
++                }
++                1 -> { // PeerInit
++                    val user = input.str()
++                    val type = input.str()
++                    when (type) {
++                        "P" -> peerLoop(conn, user)
++                        "F" -> fileConnection(conn, user)
++                        else -> conn.close()
++                    }
++                }
++                else -> conn.close()
++            }
++        } catch (e: Exception) {
++            log("incoming: $e")
++            conn.close()
++        }
++    }
++
++    // ---- Peer messages -----------------------------------------------------------------------
++
++    private fun peerLoop(conn: Conn, user: String) {
++        try {
++            while (true) {
++                val frame = conn.readFrame() ?: break
++                val input = In(frame)
++                when (input.u32().toInt()) {
++                    9 -> searchResponse(frame)
++                    40 -> { // TransferRequest
++                        val direction = input.u32().toInt()
++                        val token = input.u32()
++                        val filename = input.str()
++                        if (direction == 1) {
++                            val size = input.u64()
++                            val job = pending[user + "|" + filename]
++                            if (job != null && !job.cancelled) {
++                                job.token = token
++                                byToken[token] = job
++                                job.peer = conn
++                                job.state.value = SoulseekTransfer.Running(0, size)
++                                log("$user will send $filename ($size bytes)")
++                                conn.send(Out().u32(41).u32(token).u8(1).build())
++                            } else {
++                                conn.send(Out().u32(41).u32(token).u8(0).str("Cancelled").build())
++                            }
++                        } else {
++                            conn.send(Out().u32(41).u32(token).u8(0).str("File not shared.").build())
++                        }
++                    }
++                    43 -> { // QueueUpload: they want a file of ours
++                        val filename = input.str()
++                        val entry = index.find(filename)
++                        if (entry == null) {
++                            conn.send(Out().u32(50).str(filename).str("File not shared.").build())
++                        } else {
++                            val upload = Upload(user, entry, conn)
++                            uploadQueue.add(upload)
++                            startUploadPump()
++                            publishUploads()
++                            log("$user queued ${entry.virtualPath}")
++                        }
++                    }
++                    51 -> { // PlaceInQueueRequest
++                        val filename = input.str()
++                        val place = uploadQueue.indexOfFirst { it.user == user && it.entry.virtualPath == filename } + 1
++                        if (place > 0) conn.send(Out().u32(44).str(filename).u32(place).build())
++                    }
++                    41 -> { // TransferResponse: their answer to an upload we offered
++                        val token = input.u32()
++                        val allowed = input.u8() != 0
++                        val latch = acceptances[token]
++                        if (latch != null) {
++                            if (!allowed) acceptances.remove(token)
++                            latch.countDown()
++                        }
++                    }
++                    46 -> fail(user, input.str(), "The user's upload failed.")
++                    50 -> {
++                        val filename = input.str()
++                        fail(user, filename, input.str())
++                    }
++                }
++            }
++        } catch (e: Exception) {
++            log("peer $user: $e")
++        } finally {
++            conn.close()
++        }
++    }
++
++    private fun fail(user: String, filename: String, reason: String) {
++        log("$user: $filename: $reason")
++        pending[user + "|" + filename]?.state?.value = SoulseekTransfer.Failed(reason)
++    }
++
++    private fun searchResponse(frame: ByteArray) {
++        try {
++            val body = InflaterInputStream(frame.inputStream(4, frame.size - 4)).readBytes()
++            val input = In(body)
++            val user = input.str()
++            val token = input.u32()
++            val sink = searches[token]
++            if (sink == null) {
++                log("answer from $user for token $token, which is not a live search")
++                return
++            }
++            val count = input.u32().toInt()
++            val files = ArrayList<SoulseekResult>(count)
++            val rows = ArrayList<Triple<String, Long, Map<Int, Int>>>()
++            repeat(count) {
++                input.u8()
++                val name = input.str()
++                val size = input.u64()
++                input.str() // extension, which the file name already says
++                val attrs = HashMap<Int, Int>()
++                repeat(input.u32().toInt()) { attrs[input.u32().toInt()] = input.u32().toInt() }
++                rows += Triple(name, size, attrs)
++            }
++            val free = input.u8() != 0
++            val speed = input.u32()
++            val queue = input.u32().toInt()
++            for ((name, size, attrs) in rows) {
++                files += SoulseekResult(
++                    user = user,
++                    path = name,
++                    sizeBytes = size,
++                    bitrateKbps = attrs[0],
++                    lengthSeconds = attrs[1],
++                    freeSlot = free,
++                    queueLength = queue,
++                    uploadSpeed = speed,
++                )
++            }
++            answers.incrementAndGet()
++            filesSeen.addAndGet(files.size)
++            if (answers.get() <= 5) log("answer from $user: ${files.size} files")
++            diag()
++            sink(files)
++        } catch (e: Exception) {
++            log("search response: $e")
++        }
++    }
++
++    // ---- Searching ---------------------------------------------------------------------------
++
++    override fun search(query: String): Flow<List<SoulseekResult>> = callbackFlow {
++        val conn = server ?: throw IllegalStateException("Not connected to Soulseek.")
++        val token = token()
++        val all = ArrayList<SoulseekResult>()
++        searches[token] = { batch ->
++            synchronized(all) {
++                if (all.size < MAX_RESULT_FILES) {
++                    all.addAll(batch.take(MAX_RESULT_FILES - all.size))
++                    trySend(all.toList())
++                }
++            }
++        }
++        log("search \"$query\" token $token")
++        connectRequests.set(0); connectedOut.set(0); failedOut.set(0); incomingCount.set(0); answers.set(0); filesSeen.set(0)
++        diag()
++        conn.send(Out().u32(26).u32(token).str(query).build())
++        launch {
++            delay(SEARCH_SECONDS * 1000L)
++            log("search $token finished with ${synchronized(all) { all.size }} files")
++            close()
++        }
++        awaitClose { searches.remove(token) }
++    }.conflate()
++
++    // ---- Downloading -------------------------------------------------------------------------
++
++    private fun addressOf(user: String): Pair<String, Int>? {
++        val waiter = CompletableFuture<Pair<String, Int>>()
++        addressWaiters[user] = waiter
++        server?.send(Out().u32(3).str(user).build()) ?: return null
++        return runCatching { waiter.get(10, TimeUnit.SECONDS) }.getOrNull()?.takeIf { it.second > 0 && it.first != "0.0.0.0" }
++    }
++
++    /** A "P" connection to [user]: straight to them if they accept it, else through the server. */
++    private fun connectPeer(user: String): Conn {
++        addressOf(user)?.let { (ip, port) ->
++            try {
++                val socket = Socket()
++                socket.connect(InetSocketAddress(ip, port), 8_000)
++                val conn = Conn(socket)
++                conn.send(Out().u8(1).str(me).str("P").u32(0).build())
++                log("connected directly to $user at $ip:$port")
++                return conn
++            } catch (e: Exception) {
++                log("direct connection to $user failed: $e")
++            }
++        } ?: log("no address for $user")
++        val token = token()
++        val waiter = CompletableFuture<Conn>()
++        indirect[token] = waiter
++        server?.send(Out().u32(18).u32(token).str(user).str("P").build())
++        try {
++            return waiter.get(20, TimeUnit.SECONDS).also { log("connected to $user through the server") }
++        } finally {
++            indirect.remove(token)
++        }
++    }
++
++    /** The file arriving: they send the transfer's token, we answer with where to start, they send bytes. */
++    private fun fileConnection(conn: Conn, user: String?) {
++        var job: Pending? = null
++        try {
++            val head = ByteArray(4)
++            conn.input.readFully(head)
++            val token = In(head).u32()
++            job = byToken[token]
++            if (job == null) {
++                log("file connection with unknown token $token")
++                return
++            }
++            val size = (job.state.value as? SoulseekTransfer.Running)?.totalBytes ?: job.result.sizeBytes
++            conn.sendRaw(Out().u64(0).build())
++            job.into.mkdirs()
++            val target = uniqueFile(job.into, sanitise(job.result.fileName))
++            val part = File(job.into, target.name + ".part")
++            RandomAccessFile(part, "rw").use { out ->
++                out.setLength(0)
++                val buffer = ByteArray(64 * 1024)
++                var done = 0L
++                var lastReport = 0L
++                while (done < size) {
++                    val n = conn.input.read(buffer, 0, minOf(buffer.size.toLong(), size - done).toInt())
++                    if (n < 0) throw EOFException("The user stopped sending at $done of $size bytes.")
++                    out.write(buffer, 0, n)
++                    done += n
++                    if (done - lastReport > 256 * 1024 || done == size) {
++                        lastReport = done
++                        job.state.value = SoulseekTransfer.Running(done, size)
++                    }
++                }
++            }
++            part.renameTo(target)
++            log("downloaded ${target.name}")
++            job.state.value = SoulseekTransfer.Done(target)
++        } catch (e: Exception) {
++            log("file connection: $e")
++            job?.state?.value = SoulseekTransfer.Failed(e.message ?: "The transfer failed.")
++        } finally {
++            conn.close()
++        }
++    }
++
++    private fun sanitise(name: String) = name.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifEmpty { "track" }
++
++    private fun uniqueFile(dir: File, name: String): File {
++        var file = File(dir, name)
++        var n = 1
++        val stem = name.substringBeforeLast('.')
++        val ext = name.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" }
++        while (file.exists()) file = File(dir, "$stem ($n)$ext").also { n++ }
++        return file
++    }
++
++    override fun download(result: SoulseekResult, into: File): Flow<SoulseekTransfer> = channelFlow {
++        val key = result.user + "|" + result.path
++        val job = Pending(result, into)
++        pending[key] = job
++        val worker = thread(isDaemon = true, name = "soulseek-download") {
++            try {
++                val conn = connectPeer(result.user)
++                job.peer = conn
++                thread(isDaemon = true, name = "soulseek-peer") { peerLoop(conn, result.user) }
++                conn.send(Out().u32(43).str(result.path).build())
++                log("queued ${result.path} with ${result.user}")
++            } catch (e: Exception) {
++                log("download of ${result.path}: $e")
++                job.state.value = SoulseekTransfer.Failed(
++                    if (e is java.util.concurrent.TimeoutException) "Could not reach ${result.user}." else (e.message ?: "Could not reach ${result.user}."),
++                )
++            }
++        }
++        val collector = launch {
++            job.state.collect {
++                send(it)
++                if (it is SoulseekTransfer.Done || it is SoulseekTransfer.Failed) close()
++            }
++        }
++        awaitClose {
++            collector.cancel()
++            pending.remove(key)
++            if (job.token >= 0) byToken.remove(job.token)
++            val finished = job.state.value.let { it is SoulseekTransfer.Done || it is SoulseekTransfer.Failed }
++            if (!finished) {
++                job.cancelled = true
++                job.peer?.close()
++                worker.interrupt()
++            }
++        }
++    }
++}
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/StreamCache.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/StreamCache.kt
+new file mode 100644
+index 0000000..a17b6a0
+--- /dev/null
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/StreamCache.kt
+@@ -0,0 +1,105 @@
++/*
++ * Copyright (C) 2026 OuterTune Project
++ *
++ * SPDX-License-Identifier: GPL-3.0
++ */
++
++package com.dd3boh.outertune.desktop
++
++import java.io.File
++import java.nio.ByteBuffer
++import java.nio.ByteOrder
++import java.nio.file.Files
++import java.nio.file.StandardCopyOption
++
++/**
++ * A disk cache of streamed songs, keyed by video id - the desktop's port of the phone's player
++ * cache (the `SimpleCache` at `filesDir/exoplayer`): a song streamed once is kept on disk and
++ * served from there the next time, up to a size limit, least-recently-used first out.
++ *
++ * Deliberately separate from [Downloads]: a download is a song the user asked to keep, this is
++ * songs the user merely played. Same split as the phone, where the download cache and the player
++ * cache are two different SimpleCache instances. SimpleCache itself cannot be reused here - it is
++ * part of Media3, which the desktop does not depend on - so the same behaviour is a plain
++ * directory of files with last-modified as the LRU clock.
++ *
++ * File format: one flag byte (1 = a loudness figure follows), then when present 8 bytes of
++ * big-endian double - the track's loudnessDb, so ReplayGain works off a cached copy too - then
++ * the audio bytes. Writes go to a `.part` file renamed into place, so a crash mid-write cannot
++ * leave a half file that reads as a song.
++ */
++class StreamCache(private val directory: File) {
++
++    /** Size limit in bytes. 0 means the cache is off and keeps nothing; -1 means unlimited. */
++    @Volatile
++    var maxBytes: Long = 0L
++
++    val enabled: Boolean get() = maxBytes != 0L
++
++    init {
++        directory.mkdirs()
++    }
++
++    private fun fileFor(videoId: String): File {
++        val safe = videoId.map { if (it.isLetterOrDigit() || it == '-' || it == '_') it else '_' }.joinToString("")
++        return File(directory, "$safe.audio")
++    }
++
++    /** The cached audio for [videoId] with its loudness figure, or null. Touches the file's LRU time. */
++    fun read(videoId: String): Pair<ByteArray, Double?>? {
++        if (!enabled) return null
++        val f = fileFor(videoId)
++        if (!f.isFile) return null
++        val raw = runCatching { f.readBytes() }.getOrNull() ?: return null
++        if (raw.isEmpty()) return null
++        val hasLoudness = raw[0].toInt() == 1 && raw.size >= 9
++        val header = if (hasLoudness) 9 else 1
++        if (raw.size <= header) return null
++        val loudness = if (hasLoudness) {
++            Double.fromBits(ByteBuffer.wrap(raw, 1, 8).order(ByteOrder.BIG_ENDIAN).long)
++        } else null
++        f.setLastModified(System.currentTimeMillis())
++        return raw.copyOfRange(header, raw.size) to loudness
++    }
++
++    /** Stores [bytes] for [videoId], then evicts least-recently-used until the cache is within its limit. */
++    fun write(videoId: String, bytes: ByteArray, loudnessDb: Double?) {
++        if (!enabled || bytes.isEmpty()) return
++        runCatching {
++            val f = fileFor(videoId)
++            val header = ByteArray(if (loudnessDb != null) 9 else 1)
++            if (loudnessDb != null) {
++                header[0] = 1
++                ByteBuffer.wrap(header, 1, 8).order(ByteOrder.BIG_ENDIAN).putDouble(loudnessDb)
++            }
++            val partial = File(directory, f.name + ".part")
++            partial.writeBytes(header + bytes)
++            // REPLACE_EXISTING, not File.renameTo: renaming onto an existing file fails on Windows,
++            // which would have left the older copy of a re-streamed song in place forever.
++            Files.move(partial.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING)
++            evict()
++        }
++    }
++
++    private fun evict() {
++        val files = directory.listFiles()?.filter { it.isFile && it.name.endsWith(".audio") } ?: return
++        val cap = if (maxBytes < 0) Long.MAX_VALUE else maxBytes
++        var total = files.sumOf { it.length() }
++        if (total <= cap) return
++        for (f in files.sortedBy { it.lastModified() }) {
++            if (total <= cap) break
++            total -= f.length()
++            f.delete()
++        }
++    }
++
++    fun clear() = runCatching {
++        directory.listFiles()?.filter { it.isFile }?.forEach { it.delete() }
++    }
++
++    fun totalBytes(): Long =
++        directory.listFiles()?.filter { it.isFile && it.name.endsWith(".audio") }?.sumOf { it.length() } ?: 0L
++
++    fun count(): Int =
++        directory.listFiles()?.count { it.isFile && it.name.endsWith(".audio") } ?: 0
++}
+-- 
+2.53.0
+
