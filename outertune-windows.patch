@@ -26214,3 +26214,1000 @@ index 0000000..90da2d9
 -- 
 2.53.0
 
+From 12a2c3c755ba47fedbbff8f24e9b4db9bbda08e2 Mon Sep 17 00:00:00 2001
+From: notK50BML <notK50BML@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 16:12:24 +0800
+Subject: [PATCH] Lyrics: every provider gets its own timeout, crossfetch by
+ title and artist, retry misses in the background; drop SoulseekNetwork again
+
+---
+ .../com/dd3boh/outertune/desktop/Lyrics.kt    |  46 +-
+ .../com/dd3boh/outertune/desktop/Main.kt      |   9 +
+ .../outertune/desktop/SoulseekNetwork.kt      | 880 ------------------
+ 3 files changed, 44 insertions(+), 891 deletions(-)
+ delete mode 100644 desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekNetwork.kt
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Lyrics.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Lyrics.kt
+index 64808b0..68b0b3d 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Lyrics.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Lyrics.kt
+@@ -17,6 +17,7 @@ import com.dd3boh.betterlyrics.TTMLParser
+ import com.dd3boh.betterlyrics.Voice
+ import com.dd3boh.lrclib.LrcLib
+ import com.zionhuang.innertube.YouTube
++import com.zionhuang.innertube.models.SongItem
+ import com.zionhuang.innertube.models.WatchEndpoint
+ import com.zionhuang.innertube.utils.cleanCaptionLyrics
+ import com.zionhuang.innertube.utils.cleanLyrics
+@@ -710,17 +711,11 @@ class LyricsRepository(private val library: LibraryStore) {
+         val race = LyricsRace(enabled)
+         val startedAt = System.currentTimeMillis()
+         if (inOrder) {
+-            // A budget per provider rather than one wall for the lot, as on the phone: a fixed wall
+-            // would quietly mean the last entries in the order were never asked at all.
+-            val deadline = startedAt + enabled.size * IN_ORDER_BUDGET_MS
++            // Every provider gets its own full timeout rather than a share of one wall: a slow first
++            // provider used to eat the deadline, so the rest were never asked - and "try them all by
++            // hand" was the only way to get lyrics. Each one is now asked, however long the last took.
+             for (source in enabled) {
+-                val remaining = deadline - System.currentTimeMillis()
+-                // Out of time with providers still unasked is not their answer that there is nothing.
+-                if (remaining <= 0) {
+-                    failed = true
+-                    break
+-                }
+-                val result = fetchWithin(minOf(PROVIDER_TIMEOUT_MS, remaining), source, songId, title, artist, durationSeconds)
++                val result = fetchWithin(PROVIDER_TIMEOUT_MS, source, songId, title, artist, durationSeconds)
+                 if (result.isFailure) failed = true
+                 if (race.offer(source, result.getOrNull())) break
+             }
+@@ -761,10 +756,39 @@ class LyricsRepository(private val library: LibraryStore) {
+         // lyrics", for good. Now: not if this lookup was cancelled, and not if any provider failed
+         // rather than answered. An empty string is the marker; the pane shows "no lyrics found".
+         ensureActive()
+-        if (!failed) library.cacheLyrics(songId, "", NONE)
++        if (!failed) {
++            // Another version of the same song on YouTube may carry lyrics this one lacks - see
++            // [crossfetch]. Tried before the miss is recorded, so "no lyrics" is the last word.
++            crossfetch(songId, title, artist, durationMs)?.let { return@withContext it }
++            library.cacheLyrics(songId, "", NONE)
++        }
+         null
+     }
+ 
++    /**
++     * Looks the song up on YouTube by title and artist and tries the by-video-id providers on the
++     * best match - the other version of the same song, which often has lyrics this one lacks. The
++     * result is kept under this song's id, so it is shown for it from now on.
++     */
++    private suspend fun crossfetch(songId: String, title: String, artist: String, durationMs: Long): Lyrics? {
++        val query = "$title $artist".trim()
++        if (query.isBlank()) return null
++        val seconds = (durationMs / 1000).toInt()
++        val items = YouTube.search(query).getOrNull()?.items ?: return null
++        val match = items.filterIsInstance<SongItem>().firstOrNull { item ->
++            item.title.equals(title, ignoreCase = true) &&
++                (seconds <= 0 || item.duration == null || kotlin.math.abs(item.duration!! - seconds) <= 10)
++        } ?: return null
++        for (source in listOf(LyricsSource.YouTubeMusic, LyricsSource.YouTubeSubtitle)) {
++            val found = fetchWithin(PROVIDER_TIMEOUT_MS, source, match.id, title, artist, seconds).getOrNull()?.second ?: continue
++            if (!found.isEmpty) {
++                library.cacheLyrics(songId, found.text, found.source.id)
++                return found.lyrics
++            }
++        }
++        return null
++    }
++
+     /** The stored text for [songId] as it came - LRC or TTML - or null; for the lyrics editor. */
+     fun stored(songId: String): String? =
+         library.cachedLyrics(songId)?.takeIf { it.source != NONE && it.source != REMOVED }?.text
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+index 7ec3916..3a0f27d 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+@@ -1017,6 +1017,15 @@ internal fun App(
+             // Applied on the way out rather than baked into the cache, so changing the offset does
+             // not mean re-fetching, and so a cached file is still the file the provider sent.
+             fetchedLyrics = fetched
++            if (fetched == null) {
++                // A miss now is not a miss forever: one more try in the background, so a provider
++                // that was merely slow still gets its answer without a manual "try all providers".
++                // Cancelled with the effect on a song change, and checked against the song anyway.
++                launch {
++                    delay(20_000)
++                    if (nowPlaying?.id == song.id) lyricsAttempt++
++                }
++            }
+         } finally {
+             lyricsLoading = false
+         }
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekNetwork.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekNetwork.kt
+deleted file mode 100644
+index 90da2d9..0000000
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekNetwork.kt
++++ /dev/null
+@@ -1,880 +0,0 @@
+-/*
+- * Copyright (C) 2026 OuterTune Project
+- *
+- * SPDX-License-Identifier: GPL-3.0
+- */
+-
+-package com.dd3boh.outertune.desktop
+-
+-import kotlinx.coroutines.channels.awaitClose
+-import kotlinx.coroutines.delay
+-import kotlinx.coroutines.flow.Flow
+-import kotlinx.coroutines.flow.MutableStateFlow
+-import kotlinx.coroutines.flow.StateFlow
+-import kotlinx.coroutines.flow.callbackFlow
+-import kotlinx.coroutines.flow.channelFlow
+-import kotlinx.coroutines.flow.conflate
+-import kotlinx.coroutines.launch
+-import java.io.ByteArrayOutputStream
+-import java.io.DataInputStream
+-import java.io.EOFException
+-import java.io.File
+-import java.io.RandomAccessFile
+-import java.net.InetSocketAddress
+-import java.net.ServerSocket
+-import java.net.Socket
+-import java.security.MessageDigest
+-import java.util.concurrent.CompletableFuture
+-import java.util.concurrent.ConcurrentHashMap
+-import java.util.concurrent.TimeUnit
+-import java.util.concurrent.atomic.AtomicInteger
+-import java.util.zip.InflaterInputStream
+-import kotlin.concurrent.thread
+-
+-/*
+- * The Soulseek network, written from the protocol as documented by the Nicotine+ and Museek
+- * projects. Nothing here has been run against the real network from the machine it was written on:
+- * every step is logged to soulseek.log in the app's data folder so a failure can be read.
+- *
+- * Shape of the protocol, for whoever reads this next:
+- *  - One TCP connection to the central server, for login, searches and introductions.
+- *  - Searches go to the server, which has the network answer; each peer with a match then sends us
+- *    its results directly ("P" connection) - to our listening port, or, if it cannot reach that, by
+- *    asking the server to tell us to connect to it (ConnectToPeer) and "piercing the firewall".
+- *  - A download is: connect to the peer, ask to queue the file, wait for it to say it is ready, and
+- *    it then opens a raw "F" connection to us and streams the file.
+- *  - Every message is a little-endian length, then a code, then fields. Strings are a length and
+- *    bytes; the "init" messages that open a peer connection use a one-byte code, everything else
+- *    four.
+- */
+-
+-private const val SERVER_HOST = "server.slsknet.org"
+-private const val SERVER_PORT = 2242
+-private const val CLIENT_VERSION = 160
+-private const val MINOR_VERSION = 1
+-private const val SEARCH_SECONDS = 25
+-private const val MAX_RESULT_FILES = 2000
+-private const val MAX_FRAME = 48 * 1024 * 1024
+-
+-private class Out {
+-    private val bytes = ByteArrayOutputStream()
+-    fun u8(v: Int): Out = apply { bytes.write(v and 0xFF) }
+-    fun u32(v: Long): Out = apply { for (i in 0 until 4) bytes.write(((v shr (8 * i)) and 0xFF).toInt()) }
+-    fun u32(v: Int): Out = u32(v.toLong() and 0xFFFFFFFFL)
+-    fun u64(v: Long): Out = apply { for (i in 0 until 8) bytes.write(((v shr (8 * i)) and 0xFF).toInt()) }
+-    fun str(s: String): Out = apply {
+-        val b = s.toByteArray(Charsets.UTF_8)
+-        u32(b.size)
+-        bytes.write(b)
+-    }
+-    fun build(): ByteArray = bytes.toByteArray()
+-}
+-
+-private class In(private val data: ByteArray, var pos: Int = 0) {
+-    val remaining get() = data.size - pos
+-    fun u8(): Int = (data[pos++].toInt() and 0xFF)
+-    fun u32(): Long {
+-        var v = 0L
+-        for (i in 0 until 4) v = v or ((data[pos + i].toLong() and 0xFF) shl (8 * i))
+-        pos += 4
+-        return v
+-    }
+-    fun u64(): Long {
+-        var v = 0L
+-        for (i in 0 until 8) v = v or ((data[pos + i].toLong() and 0xFF) shl (8 * i))
+-        pos += 8
+-        return v
+-    }
+-    fun str(): String {
+-        val n = u32().toInt()
+-        require(n in 0..remaining) { "bad string length $n" }
+-        val s = String(data, pos, n, Charsets.UTF_8)
+-        pos += n
+-        return s
+-    }
+-}
+-
+-/** A socket that sends and reads whole messages. */
+-private class Conn(val socket: Socket) {
+-    val input = DataInputStream(socket.getInputStream().buffered(64 * 1024))
+-    private val output = socket.getOutputStream()
+-
+-    @Synchronized
+-    fun send(payload: ByteArray) {
+-        output.write(Out().u32(payload.size).build())
+-        output.write(payload)
+-        output.flush()
+-    }
+-
+-    @Synchronized
+-    fun sendRaw(bytes: ByteArray) {
+-        output.write(bytes)
+-        output.flush()
+-    }
+-
+-    /** The next message's bytes, or null if the other side has closed. */
+-    fun readFrame(): ByteArray? {
+-        val head = ByteArray(4)
+-        try {
+-            input.readFully(head)
+-        } catch (_: EOFException) {
+-            return null
+-        }
+-        val n = In(head).u32()
+-        if (n < 0 || n > MAX_FRAME) throw IllegalStateException("frame of $n bytes")
+-        val body = ByteArray(n.toInt())
+-        input.readFully(body)
+-        return body
+-    }
+-
+-    fun close() = runCatching { socket.close() }
+-}
+-
+-private fun ipOf(raw: Long): String =
+-    "${raw and 0xFF}.${(raw shr 8) and 0xFF}.${(raw shr 16) and 0xFF}.${(raw shr 24) and 0xFF}"
+-
+-private fun md5Hex(s: String) =
+-    MessageDigest.getInstance("MD5").digest(s.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+-
+-private class Pending(val result: SoulseekResult, val into: File) {
+-    val state = MutableStateFlow<SoulseekTransfer>(SoulseekTransfer.Queued)
+-    @Volatile var token: Long = -1
+-    @Volatile var peer: Conn? = null
+-    @Volatile var cancelled = false
+-}
+-
+-/** The real client. See the notes at the top of this file for what has and has not been tested. */
+-class SoulseekNetwork : SoulseekClient {
+-
+-    private val _state = MutableStateFlow<SoulseekState>(SoulseekState.Disconnected)
+-    override val state: StateFlow<SoulseekState> = _state
+-
+-    @Volatile private var server: Conn? = null
+-    @Volatile private var listener: ServerSocket? = null
+-    @Volatile private var me: String = ""
+-    @Volatile private var closing = false
+-
+-    private val nextToken = AtomicInteger((System.nanoTime() and 0x3FFFFFFF).toInt())
+-    private val searches = ConcurrentHashMap<Long, (List<SoulseekResult>) -> Unit>()
+-    private val addressWaiters = ConcurrentHashMap<String, CompletableFuture<Pair<String, Int>>>()
+-    private val indirect = ConcurrentHashMap<Long, CompletableFuture<Conn>>()
+-    private val pending = ConcurrentHashMap<String, Pending>()
+-    private val byToken = ConcurrentHashMap<Long, Pending>()
+-
+-    private fun token(): Long = nextToken.incrementAndGet().toLong() and 0xFFFFFFFFL
+-
+-    // ---- Sharing -----------------------------------------------------------------------------
+-
+-    private val index = ShareIndex()
+-    private val _shares = MutableStateFlow(ShareStatus())
+-    override val shares: StateFlow<ShareStatus> = _shares
+-    private val _uploads = MutableStateFlow(UploadStats())
+-    override val uploads: StateFlow<UploadStats> = _uploads
+-    @Volatile private var sharedFolders: List<File> = emptyList()
+-    @Volatile private var parent: Conn? = null
+-
+-    private class Upload(val user: String, val entry: ShareIndex.Entry, val queueConn: Conn) {
+-        @Volatile var token: Long = -1
+-    }
+-    private val uploadQueue = java.util.concurrent.LinkedBlockingQueue<Upload>()
+-    private val uploadSlots = java.util.concurrent.Semaphore(2)
+-    private val uploadsByToken = ConcurrentHashMap<Long, Upload>()
+-    @Volatile private var pumpStarted = false
+-    @Volatile private var doneUploads = 0
+-    @Volatile private var activeUploads = 0
+-
+-    private fun publishUploads() {
+-        _uploads.value = UploadStats(activeUploads, uploadQueue.size, doneUploads)
+-    }
+-
+-    override fun setSharedFolders(folders: List<File>) {
+-        if (folders == sharedFolders && !_shares.value.scanning) return
+-        sharedFolders = folders
+-        _shares.value = ShareStatus(folders.size, 0, scanning = folders.isNotEmpty())
+-        scope.launch {
+-            val count = if (folders.isEmpty()) index.scan(emptyList()) else index.scan(folders)
+-            log("sharing $count files from ${folders.size} folders")
+-            _shares.value = ShareStatus(folders.size, count, scanning = false)
+-            announceShares()
+-        }
+-    }
+-
+-    /** Tells the server what is shared, and asks it for a place in the distributed search network. */
+-    private fun announceShares() {
+-        val conn = server ?: return
+-        try {
+-            conn.send(Out().u32(35).u32(if (index.fileCount > 0) sharedFolders.size else 0).u32(index.fileCount).build())
+-            if (index.fileCount > 0 && parent == null) {
+-                conn.send(Out().u32(71).u8(1).build()) // HaveNoParent: send us possible parents
+-                conn.send(Out().u32(100).u8(0).build()) // AcceptChildren: no, we are only a leaf
+-            }
+-        } catch (e: Exception) {
+-            log("announce: $e")
+-        }
+-    }
+-
+-    /** Someone is searching: if we have matches, send them our results directly. */
+-    private fun handleSearchRequest(user: String, token: Long, query: String) {
+-        if (user == me || index.fileCount == 0) return
+-        val matches = index.search(query)
+-        if (matches.isEmpty()) return
+-        thread(isDaemon = true, name = "soulseek-answer") {
+-            try {
+-                val body = ByteArrayOutputStream()
+-                val out = Out().str(me).u32(token).u32(matches.size)
+-                for (m in matches) out.u8(1).str(m.virtualPath).u64(m.size).str(m.extension).u32(0)
+-                out.u8(if (activeUploads < 2) 1 else 0).u32(0).u32(uploadQueue.size).u32(0)
+-                java.util.zip.DeflaterOutputStream(body).use { it.write(out.build()) }
+-                val conn = connectPeer(user)
+-                conn.send(Out().u32(9).build() + body.toByteArray())
+-                log("answered $user's search \"$query\" with ${matches.size} files")
+-                thread(isDaemon = true) { peerLoop(conn, user) }
+-            } catch (e: Exception) {
+-                log("could not answer $user's search: $e")
+-            }
+-        }
+-    }
+-
+-    /** Takes the first of the server's suggested parents that answers, and listens to it for searches. */
+-    private fun joinDistributed(candidates: List<Triple<String, String, Int>>) {
+-        if (parent != null) return
+-        for ((name, ip, port) in candidates) {
+-            try {
+-                val socket = Socket()
+-                socket.connect(InetSocketAddress(ip, port), 6_000)
+-                val conn = Conn(socket)
+-                conn.send(Out().u8(1).str(me).str("D").u32(0).build())
+-                parent = conn
+-                log("distributed parent: $name at $ip:$port")
+-                server?.send(Out().u32(71).u8(0).build())
+-                thread(isDaemon = true, name = "soulseek-parent") { distributedLoop(conn) }
+-                return
+-            } catch (e: Exception) {
+-                log("parent $name unreachable: $e")
+-            }
+-        }
+-    }
+-
+-    private fun distributedLoop(conn: Conn) {
+-        try {
+-            while (true) {
+-                val frame = conn.readFrame() ?: break
+-                val input = In(frame)
+-                var code = input.u8()
+-                if (code == 93) code = input.u8() // a search the server embedded for its direct children
+-                when (code) {
+-                    3 -> {
+-                        input.u32()
+-                        val user = input.str()
+-                        val token = input.u32()
+-                        handleSearchRequest(user, token, input.str())
+-                    }
+-                    4 -> server?.send(Out().u32(126).u32(input.u32() + 1).build())
+-                    5 -> server?.send(Out().u32(127).str(input.str()).build())
+-                }
+-            }
+-        } catch (e: Exception) {
+-            log("parent loop: $e")
+-        } finally {
+-            conn.close()
+-            if (parent === conn) {
+-                parent = null
+-                announceShares()
+-            }
+-        }
+-    }
+-
+-    // ---- Uploading ---------------------------------------------------------------------------
+-
+-    private fun startUploadPump() {
+-        if (pumpStarted) return
+-        pumpStarted = true
+-        thread(isDaemon = true, name = "soulseek-uploads") {
+-            while (true) {
+-                try {
+-                    val upload = uploadQueue.take()
+-                    uploadSlots.acquire()
+-                    activeUploads++
+-                    publishUploads()
+-                    thread(isDaemon = true, name = "soulseek-upload") {
+-                        try { send(upload) } catch (e: Exception) { log("upload of ${upload.entry.virtualPath} to ${upload.user}: $e") }
+-                        finally {
+-                            uploadsByToken.remove(upload.token)
+-                            activeUploads--
+-                            uploadSlots.release()
+-                            publishUploads()
+-                        }
+-                    }
+-                } catch (_: InterruptedException) {
+-                    break
+-                }
+-            }
+-        }
+-    }
+-
+-    /** One upload: tell them it is ready, wait for yes, open the file connection and stream. */
+-    private fun send(upload: Upload) {
+-        val token = token()
+-        upload.token = token
+-        uploadsByToken[token] = upload
+-        val answered = java.util.concurrent.CountDownLatch(1)
+-        acceptances[token] = answered
+-        upload.queueConn.send(
+-            Out().u32(40).u32(1).u32(token).str(upload.entry.virtualPath).u64(upload.entry.size).build(),
+-        )
+-        log("upload of ${upload.entry.virtualPath} offered to ${upload.user}")
+-        val replied = answered.await(60, TimeUnit.SECONDS)
+-        val accepted = acceptances.remove(token) != null
+-        if (!replied || !accepted) {
+-            // Not taken in a minute, or refused: it counts as gone; they can queue it again.
+-            return
+-        }
+-        val conn = openFileConnection(upload.user, token)
+-        try {
+-            val offset = ByteArray(8)
+-            conn.input.readFully(offset)
+-            val from = In(offset).u64()
+-            java.io.RandomAccessFile(upload.entry.file, "r").use { file ->
+-                file.seek(from)
+-                val buffer = ByteArray(64 * 1024)
+-                while (true) {
+-                    val n = file.read(buffer)
+-                    if (n < 0) break
+-                    conn.sendRaw(buffer.copyOf(n))
+-                }
+-            }
+-            doneUploads++
+-            log("uploaded ${upload.entry.virtualPath} to ${upload.user}")
+-        } finally {
+-            conn.close()
+-        }
+-    }
+-
+-    private val acceptances = ConcurrentHashMap<Long, java.util.concurrent.CountDownLatch>()
+-
+-    /** An "F" connection to the user, and the transfer's token sent down it, as the protocol has the uploader do. */
+-    private fun openFileConnection(user: String, token: Long): Conn {
+-        val direct = addressOf(user)?.let { (ip, port) ->
+-            runCatching {
+-                val socket = Socket()
+-                socket.connect(InetSocketAddress(ip, port), 8_000)
+-                Conn(socket).also { it.send(Out().u8(1).str(me).str("F").u32(0).build()) }
+-            }.getOrNull()
+-        }
+-        val conn = direct ?: run {
+-            val indirectToken = token()
+-            val waiter = CompletableFuture<Conn>()
+-            indirect[indirectToken] = waiter
+-            server?.send(Out().u32(18).u32(indirectToken).str(user).str("F").build())
+-            try { waiter.get(20, TimeUnit.SECONDS) } finally { indirect.remove(indirectToken) }
+-        }
+-        conn.sendRaw(Out().u32(token).build())
+-        return conn
+-    }
+-
+-    // ---- Diagnostics -------------------------------------------------------------------------
+-
+-    private val connectRequests = AtomicInteger()
+-    private val connectedOut = AtomicInteger()
+-    private val failedOut = AtomicInteger()
+-    private val incomingCount = AtomicInteger()
+-    private val answers = AtomicInteger()
+-    private val filesSeen = AtomicInteger()
+-    @Volatile private var listenPort = 0
+-    private val _diagnostics = MutableStateFlow("")
+-    override val diagnostics: StateFlow<String> = _diagnostics
+-
+-    private fun diag() {
+-        _diagnostics.value = "Listening on port $listenPort  ·  ${connectRequests.get()} peers asked us to connect " +
+-            "(${connectedOut.get()} reached, ${failedOut.get()} failed)  ·  ${incomingCount.get()} connected to us  ·  " +
+-            "${answers.get()} answers, ${filesSeen.get()} files"
+-    }
+-
+-    // ---- Logging -----------------------------------------------------------------------------
+-
+-    private fun log(message: String) {
+-        runCatching {
+-            val file = File(defaultDataDirectory(), "soulseek.log")
+-            if (file.exists() && file.length() > 128 * 1024) file.writeText("")
+-            file.appendText("${java.time.LocalTime.now().withNano(0)} $message\n")
+-        }
+-    }
+-
+-    // ---- Connecting --------------------------------------------------------------------------
+-
+-    /** Owned here, not by a screen: the sign-in must finish even if the page that asked is left. */
+-    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+-
+-    /** Starts signing in and returns; progress is [state]. */
+-    override suspend fun connect(user: String, password: String) {
+-        if (_state.value is SoulseekState.Connecting || _state.value is SoulseekState.Connected) return
+-        _state.value = SoulseekState.Connecting
+-        closing = false
+-        me = user
+-        scope.launch {
+-            try {
+-                _state.value = open(user, password)
+-            } catch (e: Exception) {
+-                log("connect failed: $e")
+-                _state.value = SoulseekState.Failed(e.message ?: e.javaClass.simpleName)
+-            }
+-        }
+-    }
+-
+-    private fun open(user: String, password: String): SoulseekState {
+-        log("connecting to $SERVER_HOST:$SERVER_PORT as $user")
+-        val socket = Socket()
+-        socket.connect(InetSocketAddress(SERVER_HOST, SERVER_PORT), 10_000)
+-        socket.soTimeout = 15_000
+-        val conn = Conn(socket)
+-        conn.send(
+-            Out().u32(1).str(user).str(password).u32(CLIENT_VERSION).str(md5Hex(user + password)).u32(MINOR_VERSION).build(),
+-        )
+-        val reply = conn.readFrame() ?: return SoulseekState.Failed("The server closed the connection.")
+-        val input = In(reply)
+-        val code = input.u32()
+-        if (code != 1L) return SoulseekState.Failed("Unexpected reply $code from the server.")
+-        if (input.u8() == 0) {
+-            val reason = runCatching { input.str() }.getOrDefault("login refused")
+-            log("login refused: $reason")
+-            conn.close()
+-            return SoulseekState.Failed(
+-                when (reason) {
+-                    "INVALIDPASS" -> "That username is taken with a different password."
+-                    "INVALIDUSERNAME" -> "The server does not accept that username."
+-                    else -> reason
+-                },
+-            )
+-        }
+-        log("logged in: ${runCatching { input.str() }.getOrDefault("")}")
+-        socket.soTimeout = 0
+-        server = conn
+-
+-        val port = startListener()
+-        conn.send(Out().u32(2).u32(port).build())
+-        conn.send(Out().u32(28).u32(2).build())
+-        conn.send(Out().u32(35).u32(0).u32(0).build())
+-        listenPort = port
+-        diag()
+-        log("listening on $port")
+-
+-        thread(isDaemon = true, name = "soulseek-server") { serverLoop(conn) }
+-        announceShares()
+-        thread(isDaemon = true, name = "soulseek-ping") {
+-            while (server === conn && !closing) {
+-                try { Thread.sleep(5 * 60_000L); conn.send(Out().u32(32).build()) } catch (_: Exception) { break }
+-            }
+-        }
+-        return SoulseekState.Connected(user)
+-    }
+-
+-    private fun startListener(): Int {
+-        listener?.let { runCatching { it.close() } }
+-        val socket = runCatching { ServerSocket(2234) }.getOrElse { ServerSocket(0) }
+-        listener = socket
+-        thread(isDaemon = true, name = "soulseek-accept") {
+-            while (!socket.isClosed) {
+-                val client = try { socket.accept() } catch (_: Exception) { break }
+-                thread(isDaemon = true, name = "soulseek-incoming") { incoming(Conn(client)) }
+-            }
+-        }
+-        return socket.localPort
+-    }
+-
+-    override fun disconnect() {
+-        closing = true
+-        server?.close()
+-        server = null
+-        parent?.close()
+-        parent = null
+-        listener?.let { runCatching { it.close() } }
+-        listener = null
+-        _state.value = SoulseekState.Disconnected
+-    }
+-
+-    // ---- The server --------------------------------------------------------------------------
+-
+-    private fun serverLoop(conn: Conn) {
+-        try {
+-            while (true) {
+-                val frame = conn.readFrame() ?: break
+-                val input = In(frame)
+-                when (input.u32().toInt()) {
+-                    3 -> { // GetPeerAddress
+-                        val user = input.str()
+-                        val ip = ipOf(input.u32())
+-                        val port = input.u32().toInt()
+-                        addressWaiters.remove(user)?.complete(ip to port)
+-                    }
+-                    18 -> { // ConnectToPeer: someone could not reach us and wants us to call them
+-                        val user = input.str()
+-                        val type = input.str()
+-                        val ip = ipOf(input.u32())
+-                        val port = input.u32().toInt()
+-                        val token = input.u32()
+-                        log("server: connect to $user ($type) at $ip:$port")
+-                        connectRequests.incrementAndGet()
+-                        diag()
+-                        thread(isDaemon = true, name = "soulseek-pierce") { pierce(user, type, ip, port, token) }
+-                    }
+-                    26 -> { // someone's search, handed to us by the server
+-                        val user = input.str()
+-                        val token = input.u32()
+-                        handleSearchRequest(user, token, input.str())
+-                    }
+-                    102 -> { // PossibleParents: candidates for the distributed search network
+-                        val n = input.u32().toInt()
+-                        val list = ArrayList<Triple<String, String, Int>>()
+-                        repeat(n.coerceAtMost(20)) {
+-                            val name = input.str()
+-                            val ip = ipOf(input.u32())
+-                            list += Triple(name, ip, input.u32().toInt())
+-                        }
+-                        thread(isDaemon = true, name = "soulseek-join") { joinDistributed(list) }
+-                    }
+-                    41 -> { // Relogged: the account signed in elsewhere
+-                        log("server: relogged")
+-                        _state.value = SoulseekState.Failed("This account signed in somewhere else.")
+-                        closing = true
+-                    }
+-                }
+-            }
+-        } catch (e: Exception) {
+-            if (!closing) log("server loop: $e")
+-        } finally {
+-            if (server === conn) {
+-                server = null
+-                if (!closing) _state.value = SoulseekState.Failed("Lost the connection to the server.")
+-            }
+-        }
+-    }
+-
+-    /** Calls a peer that asked, over the server, to be reached from our side. */
+-    private fun pierce(user: String, type: String, ip: String, port: Int, token: Long) {
+-        try {
+-            val socket = Socket()
+-            socket.connect(InetSocketAddress(ip, port), 10_000)
+-            val conn = Conn(socket)
+-            conn.send(Out().u8(0).u32(token).build())
+-            connectedOut.incrementAndGet()
+-            diag()
+-            when (type) {
+-                "P" -> peerLoop(conn, user)
+-                "F" -> fileConnection(conn, null)
+-                else -> conn.close()
+-            }
+-        } catch (e: Exception) {
+-            log("pierce $user/$type failed: $e")
+-            failedOut.incrementAndGet()
+-            diag()
+-        }
+-    }
+-
+-    // ---- Incoming connections ----------------------------------------------------------------
+-
+-    private fun incoming(conn: Conn) {
+-        incomingCount.incrementAndGet()
+-        diag()
+-        log("incoming connection from ${conn.socket.remoteSocketAddress}")
+-        try {
+-            val frame = conn.readFrame() ?: return conn.close().let { }
+-            val input = In(frame)
+-            when (input.u8()) {
+-                0 -> { // PierceFireWall: the answer to a connection we asked the server for
+-                    val token = input.u32()
+-                    val waiter = indirect.remove(token)
+-                    if (waiter != null) waiter.complete(conn) else conn.close()
+-                }
+-                1 -> { // PeerInit
+-                    val user = input.str()
+-                    val type = input.str()
+-                    when (type) {
+-                        "P" -> peerLoop(conn, user)
+-                        "F" -> fileConnection(conn, user)
+-                        else -> conn.close()
+-                    }
+-                }
+-                else -> conn.close()
+-            }
+-        } catch (e: Exception) {
+-            log("incoming: $e")
+-            conn.close()
+-        }
+-    }
+-
+-    // ---- Peer messages -----------------------------------------------------------------------
+-
+-    private fun peerLoop(conn: Conn, user: String) {
+-        try {
+-            while (true) {
+-                val frame = conn.readFrame() ?: break
+-                val input = In(frame)
+-                when (input.u32().toInt()) {
+-                    9 -> searchResponse(frame)
+-                    40 -> { // TransferRequest
+-                        val direction = input.u32().toInt()
+-                        val token = input.u32()
+-                        val filename = input.str()
+-                        if (direction == 1) {
+-                            val size = input.u64()
+-                            val job = pending[user + "|" + filename]
+-                            if (job != null && !job.cancelled) {
+-                                job.token = token
+-                                byToken[token] = job
+-                                job.peer = conn
+-                                job.state.value = SoulseekTransfer.Running(0, size)
+-                                log("$user will send $filename ($size bytes)")
+-                                conn.send(Out().u32(41).u32(token).u8(1).build())
+-                            } else {
+-                                conn.send(Out().u32(41).u32(token).u8(0).str("Cancelled").build())
+-                            }
+-                        } else {
+-                            conn.send(Out().u32(41).u32(token).u8(0).str("File not shared.").build())
+-                        }
+-                    }
+-                    43 -> { // QueueUpload: they want a file of ours
+-                        val filename = input.str()
+-                        val entry = index.find(filename)
+-                        if (entry == null) {
+-                            conn.send(Out().u32(50).str(filename).str("File not shared.").build())
+-                        } else {
+-                            val upload = Upload(user, entry, conn)
+-                            uploadQueue.add(upload)
+-                            startUploadPump()
+-                            publishUploads()
+-                            log("$user queued ${entry.virtualPath}")
+-                        }
+-                    }
+-                    51 -> { // PlaceInQueueRequest
+-                        val filename = input.str()
+-                        val place = uploadQueue.indexOfFirst { it.user == user && it.entry.virtualPath == filename } + 1
+-                        if (place > 0) conn.send(Out().u32(44).str(filename).u32(place).build())
+-                    }
+-                    41 -> { // TransferResponse: their answer to an upload we offered
+-                        val token = input.u32()
+-                        val allowed = input.u8() != 0
+-                        val latch = acceptances[token]
+-                        if (latch != null) {
+-                            if (!allowed) acceptances.remove(token)
+-                            latch.countDown()
+-                        }
+-                    }
+-                    46 -> fail(user, input.str(), "The user's upload failed.")
+-                    50 -> {
+-                        val filename = input.str()
+-                        fail(user, filename, input.str())
+-                    }
+-                }
+-            }
+-        } catch (e: Exception) {
+-            log("peer $user: $e")
+-        } finally {
+-            conn.close()
+-        }
+-    }
+-
+-    private fun fail(user: String, filename: String, reason: String) {
+-        log("$user: $filename: $reason")
+-        pending[user + "|" + filename]?.state?.value = SoulseekTransfer.Failed(reason)
+-    }
+-
+-    private fun searchResponse(frame: ByteArray) {
+-        try {
+-            val body = InflaterInputStream(frame.inputStream(4, frame.size - 4)).readBytes()
+-            val input = In(body)
+-            val user = input.str()
+-            val token = input.u32()
+-            val sink = searches[token]
+-            if (sink == null) {
+-                log("answer from $user for token $token, which is not a live search")
+-                return
+-            }
+-            val count = input.u32().toInt()
+-            val files = ArrayList<SoulseekResult>(count)
+-            val rows = ArrayList<Triple<String, Long, Map<Int, Int>>>()
+-            repeat(count) {
+-                input.u8()
+-                val name = input.str()
+-                val size = input.u64()
+-                input.str() // extension, which the file name already says
+-                val attrs = HashMap<Int, Int>()
+-                repeat(input.u32().toInt()) { attrs[input.u32().toInt()] = input.u32().toInt() }
+-                rows += Triple(name, size, attrs)
+-            }
+-            val free = input.u8() != 0
+-            val speed = input.u32()
+-            val queue = input.u32().toInt()
+-            for ((name, size, attrs) in rows) {
+-                files += SoulseekResult(
+-                    user = user,
+-                    path = name,
+-                    sizeBytes = size,
+-                    bitrateKbps = attrs[0],
+-                    lengthSeconds = attrs[1],
+-                    freeSlot = free,
+-                    queueLength = queue,
+-                    uploadSpeed = speed,
+-                )
+-            }
+-            answers.incrementAndGet()
+-            filesSeen.addAndGet(files.size)
+-            if (answers.get() <= 5) log("answer from $user: ${files.size} files")
+-            diag()
+-            sink(files)
+-        } catch (e: Exception) {
+-            log("search response: $e")
+-        }
+-    }
+-
+-    // ---- Searching ---------------------------------------------------------------------------
+-
+-    override fun search(query: String): Flow<List<SoulseekResult>> = callbackFlow {
+-        val conn = server ?: throw IllegalStateException("Not connected to Soulseek.")
+-        val token = token()
+-        val all = ArrayList<SoulseekResult>()
+-        searches[token] = { batch ->
+-            synchronized(all) {
+-                if (all.size < MAX_RESULT_FILES) {
+-                    all.addAll(batch.take(MAX_RESULT_FILES - all.size))
+-                    trySend(all.toList())
+-                }
+-            }
+-        }
+-        log("search \"$query\" token $token")
+-        connectRequests.set(0); connectedOut.set(0); failedOut.set(0); incomingCount.set(0); answers.set(0); filesSeen.set(0)
+-        diag()
+-        conn.send(Out().u32(26).u32(token).str(query).build())
+-        launch {
+-            delay(SEARCH_SECONDS * 1000L)
+-            log("search $token finished with ${synchronized(all) { all.size }} files")
+-            close()
+-        }
+-        awaitClose { searches.remove(token) }
+-    }.conflate()
+-
+-    // ---- Downloading -------------------------------------------------------------------------
+-
+-    private fun addressOf(user: String): Pair<String, Int>? {
+-        val waiter = CompletableFuture<Pair<String, Int>>()
+-        addressWaiters[user] = waiter
+-        server?.send(Out().u32(3).str(user).build()) ?: return null
+-        return runCatching { waiter.get(10, TimeUnit.SECONDS) }.getOrNull()?.takeIf { it.second > 0 && it.first != "0.0.0.0" }
+-    }
+-
+-    /** A "P" connection to [user]: straight to them if they accept it, else through the server. */
+-    private fun connectPeer(user: String): Conn {
+-        addressOf(user)?.let { (ip, port) ->
+-            try {
+-                val socket = Socket()
+-                socket.connect(InetSocketAddress(ip, port), 8_000)
+-                val conn = Conn(socket)
+-                conn.send(Out().u8(1).str(me).str("P").u32(0).build())
+-                log("connected directly to $user at $ip:$port")
+-                return conn
+-            } catch (e: Exception) {
+-                log("direct connection to $user failed: $e")
+-            }
+-        } ?: log("no address for $user")
+-        val token = token()
+-        val waiter = CompletableFuture<Conn>()
+-        indirect[token] = waiter
+-        server?.send(Out().u32(18).u32(token).str(user).str("P").build())
+-        try {
+-            return waiter.get(20, TimeUnit.SECONDS).also { log("connected to $user through the server") }
+-        } finally {
+-            indirect.remove(token)
+-        }
+-    }
+-
+-    /** The file arriving: they send the transfer's token, we answer with where to start, they send bytes. */
+-    private fun fileConnection(conn: Conn, user: String?) {
+-        var job: Pending? = null
+-        try {
+-            val head = ByteArray(4)
+-            conn.input.readFully(head)
+-            val token = In(head).u32()
+-            job = byToken[token]
+-            if (job == null) {
+-                log("file connection with unknown token $token")
+-                return
+-            }
+-            val size = (job.state.value as? SoulseekTransfer.Running)?.totalBytes ?: job.result.sizeBytes
+-            conn.sendRaw(Out().u64(0).build())
+-            job.into.mkdirs()
+-            val target = uniqueFile(job.into, sanitise(job.result.fileName))
+-            val part = File(job.into, target.name + ".part")
+-            RandomAccessFile(part, "rw").use { out ->
+-                out.setLength(0)
+-                val buffer = ByteArray(64 * 1024)
+-                var done = 0L
+-                var lastReport = 0L
+-                while (done < size) {
+-                    val n = conn.input.read(buffer, 0, minOf(buffer.size.toLong(), size - done).toInt())
+-                    if (n < 0) throw EOFException("The user stopped sending at $done of $size bytes.")
+-                    out.write(buffer, 0, n)
+-                    done += n
+-                    if (done - lastReport > 256 * 1024 || done == size) {
+-                        lastReport = done
+-                        job.state.value = SoulseekTransfer.Running(done, size)
+-                    }
+-                }
+-            }
+-            part.renameTo(target)
+-            log("downloaded ${target.name}")
+-            job.state.value = SoulseekTransfer.Done(target)
+-        } catch (e: Exception) {
+-            log("file connection: $e")
+-            job?.state?.value = SoulseekTransfer.Failed(e.message ?: "The transfer failed.")
+-        } finally {
+-            conn.close()
+-        }
+-    }
+-
+-    private fun sanitise(name: String) = name.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifEmpty { "track" }
+-
+-    private fun uniqueFile(dir: File, name: String): File {
+-        var file = File(dir, name)
+-        var n = 1
+-        val stem = name.substringBeforeLast('.')
+-        val ext = name.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" }
+-        while (file.exists()) file = File(dir, "$stem ($n)$ext").also { n++ }
+-        return file
+-    }
+-
+-    override fun download(result: SoulseekResult, into: File): Flow<SoulseekTransfer> = channelFlow {
+-        val key = result.user + "|" + result.path
+-        val job = Pending(result, into)
+-        pending[key] = job
+-        val worker = thread(isDaemon = true, name = "soulseek-download") {
+-            try {
+-                val conn = connectPeer(result.user)
+-                job.peer = conn
+-                thread(isDaemon = true, name = "soulseek-peer") { peerLoop(conn, result.user) }
+-                conn.send(Out().u32(43).str(result.path).build())
+-                log("queued ${result.path} with ${result.user}")
+-            } catch (e: Exception) {
+-                log("download of ${result.path}: $e")
+-                job.state.value = SoulseekTransfer.Failed(
+-                    if (e is java.util.concurrent.TimeoutException) "Could not reach ${result.user}." else (e.message ?: "Could not reach ${result.user}."),
+-                )
+-            }
+-        }
+-        val collector = launch {
+-            job.state.collect {
+-                send(it)
+-                if (it is SoulseekTransfer.Done || it is SoulseekTransfer.Failed) close()
+-            }
+-        }
+-        awaitClose {
+-            collector.cancel()
+-            pending.remove(key)
+-            if (job.token >= 0) byToken.remove(job.token)
+-            val finished = job.state.value.let { it is SoulseekTransfer.Done || it is SoulseekTransfer.Failed }
+-            if (!finished) {
+-                job.cancelled = true
+-                job.peer?.close()
+-                worker.interrupt()
+-            }
+-        }
+-    }
+-}
+-- 
+2.53.0
+
