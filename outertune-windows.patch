@@ -27211,3 +27211,42 @@ index 90da2d9..0000000
 -- 
 2.53.0
 
+From 6c1e7a0aba1be18d48beb22f4a9f2a8f49af71b1 Mon Sep 17 00:00:00 2001
+From: notK50BML <notK50BML@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 17:30:46 +0800
+Subject: [PATCH] Crossfetch: search needs the songs filter, and keep the
+ (text, lyrics) pair intact
+
+---
+ .../main/kotlin/com/dd3boh/outertune/desktop/Lyrics.kt | 10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Lyrics.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Lyrics.kt
+index 68b0b3d..7bc45e9 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Lyrics.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Lyrics.kt
+@@ -774,16 +774,16 @@ class LyricsRepository(private val library: LibraryStore) {
+         val query = "$title $artist".trim()
+         if (query.isBlank()) return null
+         val seconds = (durationMs / 1000).toInt()
+-        val items = YouTube.search(query).getOrNull()?.items ?: return null
++        val items = YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items ?: return null
+         val match = items.filterIsInstance<SongItem>().firstOrNull { item ->
+             item.title.equals(title, ignoreCase = true) &&
+                 (seconds <= 0 || item.duration == null || kotlin.math.abs(item.duration!! - seconds) <= 10)
+         } ?: return null
+         for (source in listOf(LyricsSource.YouTubeMusic, LyricsSource.YouTubeSubtitle)) {
+-            val found = fetchWithin(PROVIDER_TIMEOUT_MS, source, match.id, title, artist, seconds).getOrNull()?.second ?: continue
+-            if (!found.isEmpty) {
+-                library.cacheLyrics(songId, found.text, found.source.id)
+-                return found.lyrics
++            val found = fetchWithin(PROVIDER_TIMEOUT_MS, source, match.id, title, artist, seconds).getOrNull() ?: continue
++            if (!found.second.isEmpty) {
++                library.cacheLyrics(songId, found.first, source.id)
++                return found.second
+             }
+         }
+         return null
+-- 
+2.53.0
+
