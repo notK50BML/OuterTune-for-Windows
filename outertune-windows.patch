@@ -27575,3 +27575,114 @@ index 0000000..d834838
 -- 
 2.53.0
 
+From 1f5e12d8fd80406a5b53d4f1f9ac1838f444465f Mon Sep 17 00:00:00 2001
+From: notK50BML <notK50BML@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 21:03:44 +0800
+Subject: [PATCH] Crossfade window in output frames at tempo != 1x; stop
+ copying whole songs in the tail and cache
+
+---
+ .../dd3boh/outertune/desktop/DesktopPlayer.kt | 16 ++++++----
+ .../dd3boh/outertune/desktop/StreamCache.kt   | 31 ++++++++++++-------
+ 2 files changed, 30 insertions(+), 17 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+index 830bcf5..35dc7b0 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+@@ -1270,8 +1270,12 @@ class DesktopPlayer {
+         val tailFramesTotal = usableTail?.size?.toLong()?.div(bytesPerFrame.coerceAtLeast(1)) ?: 0L
+         var tailOffset = 0
+         var tailFramesDone = 0L
+-        var heldTail = ByteArray(0)
+-        val totalFrames = if (src.durationMs > 0) src.durationMs * sampleRate / 1000L else 0L
++        // A growing buffer: appending to a byte array copied everything held so far on every block.
++        val heldTail = java.io.ByteArrayOutputStream()
++        // In OUTPUT frames, not song frames: framesWritten counts what the stretched blocks wrote,
++        // which at tempo != 1x is not the song's frame count. Dividing by the rate puts the fade
++        // window at the right point however fast or slow the music is playing.
++        val totalFrames = if (src.durationMs > 0) (src.durationMs * sampleRate / 1000.0 / timeStretch.rate.toDouble()).toLong() else 0L
+ 
+         // Where the line's own frame counter stood when the current segment began, and what track
+         // time that corresponded to. Position is read from the line rather than from how much has
+@@ -1316,7 +1320,7 @@ class DesktopPlayer {
+                 compressor.reset()
+                 timeStretch.reset()
+                 // A held-back tail belongs to the audio being jumped away from - it is stale now.
+-                heldTail = ByteArray(0)
++                heldTail.reset()
+                 trackMsBase = src.seek(target)
+                 baseTempo = timeStretch.rate
+                 positionMs.value = trackMsBase
+@@ -1417,7 +1421,7 @@ class DesktopPlayer {
+             val fadeFrames = if (crossfadeMs > 0L && totalFrames > 0 && hasNextTrack()) crossfadeMs * sampleRate / 1000L else 0L
+             val remaining = totalFrames - framesWritten
+             if (fadeFrames > 0L && pendingSeekMs == null && remaining in 0L..fadeFrames) {
+-                heldTail += stretched
++                heldTail.write(stretched, 0, stretched.size)
+             } else {
+                 if (usableTail != null && tailOffset < usableTail.size) {
+                     val n = minOf(usableTail.size - tailOffset, stretched.size)
+@@ -1451,8 +1455,8 @@ class DesktopPlayer {
+         }
+         // A tail held back at the end of this track is kept for the next play() to mix in - but
+         // only when this play genuinely ran out (not cancelled, not superseded by another track).
+-        if (heldTail.isNotEmpty() && currentCoroutineContext().isActive && gen == generation && hasNextTrack()) {
+-            pendingTail = heldTail
++        if (heldTail.size() > 0 && currentCoroutineContext().isActive && gen == generation && hasNextTrack()) {
++            pendingTail = heldTail.toByteArray()
+             pendingTailFormat = format
+             pendingTailAt = System.currentTimeMillis()
+         }
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/StreamCache.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/StreamCache.kt
+index a17b6a0..2b816e4 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/StreamCache.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/StreamCache.kt
+@@ -50,16 +50,24 @@ class StreamCache(private val directory: File) {
+         if (!enabled) return null
+         val f = fileFor(videoId)
+         if (!f.isFile) return null
+-        val raw = runCatching { f.readBytes() }.getOrNull() ?: return null
+-        if (raw.isEmpty()) return null
+-        val hasLoudness = raw[0].toInt() == 1 && raw.size >= 9
+-        val header = if (hasLoudness) 9 else 1
+-        if (raw.size <= header) return null
+-        val loudness = if (hasLoudness) {
+-            Double.fromBits(ByteBuffer.wrap(raw, 1, 8).order(ByteOrder.BIG_ENDIAN).long)
+-        } else null
+-        f.setLastModified(System.currentTimeMillis())
+-        return raw.copyOfRange(header, raw.size) to loudness
++        // The audio is read straight into its own array after the header. It used to be read whole
++        // and then copied without the header, which held two copies of a song at once.
++        return runCatching {
++            java.io.RandomAccessFile(f, "r").use { file ->
++                val size = file.length()
++                if (size < 2) return@use null
++                val flag = file.read()
++                val hasLoudness = flag == 1 && size >= 9
++                val loudness = if (hasLoudness) {
++                    val raw = ByteArray(8).also { file.readFully(it) }
++                    Double.fromBits(ByteBuffer.wrap(raw).order(ByteOrder.BIG_ENDIAN).long)
++                } else null
++                val header = if (hasLoudness) 9L else 1L
++                if (size <= header || size - header > Int.MAX_VALUE) return@use null
++                val audio = ByteArray((size - header).toInt()).also { file.readFully(it) }
++                audio to loudness
++            }
++        }.getOrNull()?.also { f.setLastModified(System.currentTimeMillis()) }
+     }
+ 
+     /** Stores [bytes] for [videoId], then evicts least-recently-used until the cache is within its limit. */
+@@ -73,7 +81,8 @@ class StreamCache(private val directory: File) {
+                 ByteBuffer.wrap(header, 1, 8).order(ByteOrder.BIG_ENDIAN).putDouble(loudnessDb)
+             }
+             val partial = File(directory, f.name + ".part")
+-            partial.writeBytes(header + bytes)
++            // Header then audio, written in turn: `header + bytes` made a second full copy of the song.
++            partial.outputStream().buffered(64 * 1024).use { it.write(header); it.write(bytes) }
+             // REPLACE_EXISTING, not File.renameTo: renaming onto an existing file fails on Windows,
+             // which would have left the older copy of a re-streamed song in place forever.
+             Files.move(partial.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING)
+-- 
+2.53.0
+
