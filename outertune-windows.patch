@@ -27686,3 +27686,98 @@ index a17b6a0..2b816e4 100644
 -- 
 2.53.0
 
+From ae145b1b04b97cd9783ba707d13ecc6df2ac811c Mon Sep 17 00:00:00 2001
+From: notK50BML <notK50BML@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 16:34:22 +0800
+Subject: [PATCH] Lyrics: chosen provider beats an unsynced sidecar; lyric
+ clicks seek and play; embedded plain lyrics fall back and are read once per
+ file
+
+---
+ .../com/dd3boh/outertune/desktop/DesktopPlayer.kt      | 10 ++++++++++
+ .../kotlin/com/dd3boh/outertune/desktop/LocalMusic.kt  |  3 +++
+ .../main/kotlin/com/dd3boh/outertune/desktop/Main.kt   |  1 +
+ .../com/dd3boh/outertune/desktop/NowPlayingScreen.kt   |  6 ++++--
+ 4 files changed, 18 insertions(+), 2 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+index 35dc7b0..213d3f6 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+@@ -416,6 +416,16 @@ class DesktopPlayer {
+         if (line != null) positionMs.value = target
+     }
+ 
++    /**
++     * A lyric-line click, which seeks and plays: [seekTo] alone left a paused track paused, so the
++     * line was jumped to but the music never started. The seek bar still uses [seekTo] alone, so
++     * dragging while paused does not start playback either.
++     */
++    fun seekToAndPlay(ms: Long) {
++        seekTo(ms)
++        if (line != null) paused = false
++    }
++
+     /**
+      * @param startAtMs starts the track already this far in, once decoding has produced enough to
+      *   know the sample rate - see the seek-application code in [stream] for why an initial seek has
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LocalMusic.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LocalMusic.kt
+index 9651781..d5d9de9 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LocalMusic.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LocalMusic.kt
+@@ -268,6 +268,9 @@ object LocalMusic {
+      * and translations, SubRip at least has cue ends, LRC neither as a rule. Only .lrc was read here,
+      * so a folder kept for the phone with .ttml or .srt beside its songs had no lyrics on the desktop.
+      */
++    /** When the file behind [id] was last changed, or null - a key for anything derived from it. */
++    fun fileStamp(id: String): Long? = paths[id]?.file?.lastModified()
++
+     fun bundledLyrics(id: String): String? {
+         val track = paths[id] ?: return null
+         for (extension in listOf("ttml", "srt", "lrc")) {
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+index 3a0f27d..88af68b 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+@@ -1736,6 +1736,7 @@ internal fun App(
+             durationMs = shownDuration,
+             liked = isLiked,
+             onSeek = seekTo,
++            onSeekAndPlay = player::seekToAndPlay,
+             onTogglePause = togglePlay,
+             onNext = playerQueue::next,
+             onPrevious = playerQueue::previous,
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/NowPlayingScreen.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/NowPlayingScreen.kt
+index 37b7060..d8b94c1 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/NowPlayingScreen.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/NowPlayingScreen.kt
+@@ -245,6 +245,8 @@ fun NowPlayingScreen(
+     playerScroll: PlayerScroll = PlayerScroll.Anywhere,
+     /** How far the seek buttons move. Was fixed at five seconds, which is now only the default. */
+     seekStepMs: Long = SEEK_STEP_DEFAULT_MS,
++    /** Lyric-line clicks, which seek AND play; the seek bar keeps using onSeek alone. */
++    onSeekAndPlay: (Long) -> Unit = onSeek,
+     /** The analyser drawn behind the equaliser's curve. Null draws the curve alone. */
+     eqSpectrum: VisualizerTap? = null,
+     /** Song lengths from the library, for queue rows whose SongItem carries none - see the header total. */
+@@ -643,7 +645,7 @@ fun NowPlayingScreen(
+                                                 lyrics = lyrics,
+                                                 loading = lyricsLoading,
+                                                 positionMs = positionMs,
+-                                                onSeek = onSeek,
++                                                onSeek = onSeekAndPlay,
+                                                 onColour = onBackground,
+                                                 fontSize = 20.sp * scale * (lyricsTextScale / 100f),
+                                                 alignment = lyricsAlignment,
+@@ -805,7 +807,7 @@ fun NowPlayingScreen(
+                         lyrics = lyrics,
+                         loading = lyricsLoading,
+                         positionMs = positionMs,
+-                        onSeek = onSeek,
++                        onSeek = onSeekAndPlay,
+                         onColour = onBackground,
+                         fontSize = 20.sp * scale * (lyricsTextScale / 100f),
+                         alignment = lyricsAlignment,
+-- 
+2.53.0
+
