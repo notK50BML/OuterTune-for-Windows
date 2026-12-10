@@ -1,4 +1,4 @@
-From 998347b636c46256294e03d224e08a67d55c80e2 Mon Sep 17 00:00:00 2001
+From e05c980dec329a23278d01abfba5c47a1a0ec5bd Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:05:03 +0800
 Subject: Lyrics: YouLy+ (LyricsPlus) and LRCLIB word-synced providers, cleaned
@@ -763,7 +763,7 @@ index 35e4ca2..2ab36fe 100644
 2.43.0
 
 
-From e095323119b0b6d35f9ab009c525a033019d70d1 Mon Sep 17 00:00:00 2001
+From 9c99f81ccead10ac626b1bba4e75ca53d76eb71c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:06:25 +0800
 Subject: Cloud playlists: make a playlist on the YouTube Music account, kept
@@ -1193,7 +1193,7 @@ index 9056d86..d39f56e 100644
 2.43.0
 
 
-From d03e43b854f329715fa116c0e77828ac582215c7 Mon Sep 17 00:00:00 2001
+From a540d50d14767ab28445781a26a6629ace34f7a9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:53:33 +0800
 Subject: Cloud playlists: send a dragged song's new place to the account
@@ -1261,7 +1261,7 @@ index 52aaf60..21edc39 100644
 2.43.0
 
 
-From d92bf3d5cdceb3dd3e367645d73b46fa600faa42 Mon Sep 17 00:00:00 2001
+From 4af8c052fd4eb52e583e36833e3937c6d274348e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 18:59:10 +0800
 Subject: Playlists: lock and unlock; handles are drawn only while unlocked
@@ -1417,7 +1417,7 @@ index 28bec89..4638796 100644
 2.43.0
 
 
-From f3734536006fa77483a1d82cde747f5a678f9b16 Mon Sep 17 00:00:00 2001
+From bb0bb8e7baf8f1283c7b24a7f15165904906e52a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 22:06:25 +0800
 Subject: Precache the next N songs, with a slider under Settings >
@@ -1638,7 +1638,7 @@ index ca78f91..c3058dd 100644
 2.43.0
 
 
-From 6ee8e8c58ed662a5d77547f075167e9442dc8488 Mon Sep 17 00:00:00 2001
+From f653560bfd8f7205f78bba8d21a4e8a3e6b8c76c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 22 Nov 2026 22:20:34 +0800
 Subject: Hold the next button to preview the next song, with optional label
@@ -1952,7 +1952,7 @@ index c3058dd..ed477c4 100644
 2.43.0
 
 
-From 81c8cf84bc6015cfd7e2eaabdaadc3b8a497cfa3 Mon Sep 17 00:00:00 2001
+From 30b2fc374bfecc1334de297f9f57b442e497307e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:21:48 +0800
 Subject: Previewing label: above the title, centred over play/pause
@@ -2020,7 +2020,7 @@ index 7dfd71d..f6edc99 100644
 2.43.0
 
 
-From 87ff111251a3a87d7d3582f27ba9bf68396d9aa5 Mon Sep 17 00:00:00 2001
+From 2151a43091a3825d02f185a8f33c6e9613a29b75 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:44:31 +0800
 Subject: Preview label: a small translucent Previewing pill, like the
@@ -2117,7 +2117,7 @@ index f6edc99..5186d19 100644
 2.43.0
 
 
-From 5c325cce6f9fb49001fdde73b5bd1235893202d1 Mon Sep 17 00:00:00 2001
+From ec576c25aec42376290ff2e6479e3577e2549468 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:49:53 +0800
 Subject: Mini player lyrics follow the Fade/Sweep setting
@@ -2273,7 +2273,7 @@ index a614ff2..e6cec83 100644
 2.43.0
 
 
-From 28bbe970f7ff39b3a49e893120afb010cae042ec Mon Sep 17 00:00:00 2001
+From 0646c8a224c431a15c46bc516557a6e69eec5697 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 10:58:39 +0800
 Subject: Liquid glass for the desktop player: controls, queue and equaliser
@@ -2780,7 +2780,7 @@ index ed477c4..0fedc6c 100644
 2.43.0
 
 
-From 327820f4da8c2d7226d0d4125fe609c868a66ce4 Mon Sep 17 00:00:00 2001
+From 4998a60306dffffbe86e8933ac16bd70625608f5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 11:10:07 +0800
 Subject: Glass: fix outline imports; glass for the search fields
@@ -2950,7 +2950,7 @@ index 0fedc6c..8a8bd64 100644
 2.43.0
 
 
-From a6d5ef3e1b1552f17d13ac8b8ac3ea0d22af0cad Mon Sep 17 00:00:00 2001
+From 39800b56d356176045400cdcba0d988dd8fa9fda Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 23 Nov 2026 11:21:08 +0800
 Subject: Glass: draw outlines through drawPath
@@ -3012,7 +3012,7 @@ index 5d188ee..ddda43f 100644
 2.43.0
 
 
-From ac5e8d7a68e35760f1beeeafc0e1a45c305c9fa1 Mon Sep 17 00:00:00 2001
+From c70003033304e14eef1fc51b66aa3350409a8bc7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 11:21:00 +0800
 Subject: Glass: queue back to normal; search fields get a clearly visible
@@ -3147,7 +3147,7 @@ index 8a8bd64..c7a658a 100644
 2.43.0
 
 
-From ed35c2c1026522e92345cfa6a45f72848fc3bec3 Mon Sep 17 00:00:00 2001
+From 6db245cb11c9c9175a496eaf8b2db08f3e8ae5b4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 11:31:14 +0800
 Subject: Tray popup: sits a little lower; drop the Show OuterTune row
@@ -3196,7 +3196,7 @@ index 2076d4c..657f65d 100644
 2.43.0
 
 
-From 4ec8f1aecfd6323a6ff57883f6750da77aa8b4d3 Mon Sep 17 00:00:00 2001
+From 250f8a7e3f9e41203c544269c594caf1b42b9cbc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 17:21:46 +0800
 Subject: Equaliser: bass and treble dials wait for the equaliser instead of
@@ -3249,7 +3249,7 @@ index e43451f..2313fdd 100644
 2.43.0
 
 
-From e6f80291e5dc0d3d1ecddc8a548cc48d8bce8f31 Mon Sep 17 00:00:00 2001
+From 59b34ef1cff4c5c6c674f0b4205a9dffcaf2b575 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 19:14:51 +0800
 Subject: Windows: high frequency restoration (harmonic exciter port)
@@ -3549,7 +3549,7 @@ index c7a658a..19a67f4 100644
 2.43.0
 
 
-From 2d167f9cba69984e6e14c4d1ebb88a9dd9c924c3 Mon Sep 17 00:00:00 2001
+From 439ffb30ef62e3a128ee6c2973d527ad54c6ca3e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 09:14:29 +0800
 Subject: Windows: Like and Sleep timer in the player menu; drop stray ( after
@@ -3632,7 +3632,7 @@ index 748ac66..452c9a4 100644
 2.43.0
 
 
-From a0a114ec5e8d77f46347be3242350f618741053f Mon Sep 17 00:00:00 2001
+From 058cd6fc3ba78c90a655c989ee4aa12a654192f4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 09:21:02 +0800
 Subject: Windows: player menu skips buttons already on the row
@@ -3728,7 +3728,7 @@ index 452c9a4..51e6264 100644
 2.43.0
 
 
-From 0a62b890c3df0fb2ca00a986a5048ed87c1bab57 Mon Sep 17 00:00:00 2001
+From 0ef9a13622fbd36b57ffba151724f8014b63d27a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 17:24:43 +0800
 Subject: Windows: import playlists from M3U, CSV or text
@@ -4115,7 +4115,7 @@ index 733a955..bd0948a 100644
 2.43.0
 
 
-From c0ed424dfe3789bc7be49f3bc346f7df2f4a5e1c Mon Sep 17 00:00:00 2001
+From c88ce575bccc5aa7309338c434fa695874a57e9b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 17:40:21 +0800
 Subject: Windows media card: always commit the update, thumbnail failures
@@ -4192,7 +4192,7 @@ index 8f8d49c..3f04f6b 100644
 2.43.0
 
 
-From 3d19ef53d4d4f398d5dd361a1ae3b591eef12d8a Mon Sep 17 00:00:00 2001
+From a6fb7ed3216ea6fb4d0a402a16f55c64f518ff0e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 22:14:53 +0800
 Subject: Tray popup: height for one menu row, no blank space
@@ -4217,7 +4217,7 @@ index 657f65d..71cac98 100644
 2.43.0
 
 
-From 83851d0bb229dbbc3f45252da8361c6ebee2d724 Mon Sep 17 00:00:00 2001
+From 1b8c1504365049133a75ee5fa7f91834c36b0ff8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 12:04:39 +0800
 Subject: Windows equaliser: per-band frequency, Q and filter type (adds
@@ -4550,7 +4550,7 @@ index 3628189..ad908ab 100644
 2.43.0
 
 
-From b0ea42177a345b29db1fd54358408839895d3e9c Mon Sep 17 00:00:00 2001
+From 19c83b6c326f69d3e910314821df4bdc1112e767 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 20:26:29 +0800
 Subject: Windows EQ editor: wheel on frequency/Q sliders; Q colour green at
@@ -4621,7 +4621,7 @@ index f10dabc..c35428e 100644
 2.43.0
 
 
-From e6b724f4ea354d8ba74b66671aaeb206a464d1bc Mon Sep 17 00:00:00 2001
+From e009e630b8723a88958f77100b19cebda9e6295c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 12:40:57 +0800
 Subject: Windows: search source button (YouTube Music / Library / Soulseek)
@@ -5101,7 +5101,7 @@ index 0000000..4617559
 2.43.0
 
 
-From aa17aceeecbb1b98c53ad95fdd8a270404aadbff Mon Sep 17 00:00:00 2001
+From 8a8ae988c15a24898235771bf2dbdaf9ae3bf958 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 12:44:52 +0800
 Subject: Soulseek search: Songs/Albums/Artists views and quality filters over
@@ -5329,7 +5329,7 @@ index 4617559..1aedb8d 100644
 2.43.0
 
 
-From c168ef7f3d50ba9b3de191bd893da75346f40eb0 Mon Sep 17 00:00:00 2001
+From 375b96664a0bfe6bedae9eb1b58b13e0a55025e6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 14:20:54 +0800
 Subject: Fix: declare the Soulseek source reset after the tab state it reads
@@ -5375,7 +5375,7 @@ index 2d1bad1..d52f49a 100644
 2.43.0
 
 
-From ff1a517881b4a3305ec0a4049bdbd61543542c44 Mon Sep 17 00:00:00 2001
+From 5ce5cdc4436b810b7ef31db5c98db37c4efcd69c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 22:42:46 +0800
 Subject: Windows: file picker calls the system dialog directly through JNA -
@@ -5781,7 +5781,7 @@ index ccf754b..0000000
 2.43.0
 
 
-From ef33d0ad09a861899ebf5cdd55ff434fe1212fd2 Mon Sep 17 00:00:00 2001
+From 04a007bdbd165ee0827aa5853c680d43985a44a4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 14:19:10 +0800
 Subject: Windows: real Soulseek client (login, search, download) behind the
@@ -6620,7 +6620,7 @@ index 1aedb8d..07d26ac 100644
 2.43.0
 
 
-From b1f6a78aa0609aec20d7f81730d55186885aa781 Mon Sep 17 00:00:00 2001
+From 80668f5a54c8efacffb883486434eec0380e31cb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 22:09:34 +0800
 Subject: Windows Soulseek: share folders - index, answer searches, upload
@@ -7110,7 +7110,7 @@ index 0000000..24140d8
 2.43.0
 
 
-From 6f08c194a46a48233f3a6cb90ab82af71bfa97ca Mon Sep 17 00:00:00 2001
+From 16fa52b94d623944204ca4bd79edf49ce4c3f352 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 22:45:58 +0800
 Subject: Soulseek: on-screen diagnostics and more logging for empty searches
@@ -7278,7 +7278,7 @@ index 664a25c..b0b66c6 100644
 2.43.0
 
 
-From 40470df68732a4a2c2e9d7f9e07cb3ff390f86c2 Mon Sep 17 00:00:00 2001
+From b9f2bfe459cac25051854b44dc0bb2213fa45844 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 18:30:01 +0800
 Subject: Windows Soulseek: download queue page (queue, progress, speed,
@@ -7700,7 +7700,7 @@ index b0b66c6..3806fb5 100644
 2.43.0
 
 
-From 1944a49f013412296a2ef003acf3b55b7f3c5bee Mon Sep 17 00:00:00 2001
+From 076a90b0ef1121d781b13586cd71ff5ee41ac180 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 21:01:34 +0800
 Subject: Soulseek: use containsKey on the jobs map
@@ -7728,7 +7728,7 @@ index 714eecd..72677b8 100644
 2.43.0
 
 
-From 8fc891809a62ffe31d33e9005940e2b0ea29101f Mon Sep 17 00:00:00 2001
+From f171d35de7f7e362b1652102cd5b15f77a6d919b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 22:41:09 +0800
 Subject: Discord: use the OuterTune application ID
@@ -7755,7 +7755,7 @@ index ed3fa96..1b8bc40 100644
 2.43.0
 
 
-From 1f5250e6d2a5eb24fbf87a54537cb699ce45d9a3 Mon Sep 17 00:00:00 2001
+From d98ec731d68f4bfd5898feb68fec330cc1ecc218 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 09:27:31 +0800
 Subject: Soulseek: run on Sonora's protocol layer (vendored, AGPL-3.0)
@@ -12020,7 +12020,7 @@ index 0000000..977be87
 2.43.0
 
 
-From ba25b40315f11d5b271c8265564e7555e225d61f Mon Sep 17 00:00:00 2001
+From 8a553f4ef17bdefba8abdce937b33939755aef95 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 18:36:42 +0800
 Subject: Windows Soulseek: tab, sort pill, speeds, clearer free slot,
@@ -12414,7 +12414,7 @@ index 3806fb5..55db0ae 100644
 2.43.0
 
 
-From 777dd883a0baccd46d2fb396f7b1522addd0f147 Mon Sep 17 00:00:00 2001
+From 33be981fc4d610e595537a1694bf6a2fe439677f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 1 Dec 2026 10:52:41 +0800
 Subject: Soulseek (Windows): UPnP port mapping, persisted download queue,
@@ -13204,7 +13204,7 @@ index 1ba7c01..21b9e34 100644
 2.43.0
 
 
-From aa1b27d49deb9c967461189b304478a1ef62d853 Mon Sep 17 00:00:00 2001
+From 9d1ea974e275cc2e032ead3837eca3b078a73b48 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 1 Dec 2026 12:21:02 +0800
 Subject: Windows: auto-reconnect, connect-at-start, show-password button,
@@ -13482,7 +13482,7 @@ index 51eb8ca..c18263e 100644
 2.43.0
 
 
-From a47e5002e4667688577230831eb688bb25bd82bb Mon Sep 17 00:00:00 2001
+From 2b947a5ca8af862ea410dfd5ecd4590865b27b67 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 1 Dec 2026 12:00:00 +0800
 Subject: Windows Soulseek: remove the old SoulseekNetwork client; it no longer
@@ -14398,7 +14398,7 @@ index 90da2d9..0000000
 2.43.0
 
 
-From d31e535ec86d5cb011dd14dfdd72a85f0536eb75 Mon Sep 17 00:00:00 2001
+From 912eb5b02adf9a6d7dd03ccb786f7580a323c512 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 1 Dec 2026 16:33:58 +0800
 Subject: Windows Soulseek: show where a search is lost; ping; log server
@@ -14658,7 +14658,7 @@ index 21b9e34..19ad68a 100644
 2.43.0
 
 
-From d406031005f8a47c144f930d8c4a4566e30af32b Mon Sep 17 00:00:00 2001
+From 55549b14ba2f15b3457cb9baa8dd2c183c0a842d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 1 Dec 2026 16:50:34 +0800
 Subject: Windows: Soulseek settings move to Settings, Soulseek
@@ -15052,7 +15052,7 @@ index 4f7c238..6a4da3b 100644
 2.43.0
 
 
-From 32f4d190023544d221a49ea9b105e5274e37be19 Mon Sep 17 00:00:00 2001
+From 1008314a31ffa7e231182e074bf21d8a37f723e9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 1 Dec 2026 16:56:28 +0800
 Subject: Lyrics: translation and romanisation on Windows
@@ -15457,7 +15457,7 @@ index d6ba76d..0c68d9b 100644
 2.43.0
 
 
-From c52846ca857fdf62b5f1c684eef6afd4d4cdf57a Mon Sep 17 00:00:00 2001
+From 24c012064ea12477f59654ac9e76cf2a406e30e7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 2 Dec 2026 14:24:48 +0800
 Subject: Soulseek: stop stale dials starving a new search, extend window while
@@ -15555,7 +15555,7 @@ index 19ad68a..16dc56e 100644
 2.43.0
 
 
-From 4cf1c259c681f5f137873a518ff22aecf6ec34ac Mon Sep 17 00:00:00 2001
+From a8e89cdb795668a26e3607f0e3f9cc77f100f380 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 5 Dec 2026 17:13:30 +0800
 Subject: Windows: glass on every search field; media panel starts each song
@@ -15685,7 +15685,7 @@ index 3f04f6b..a6068d8 100644
 2.43.0
 
 
-From 3242d0be6ec790a5ebcc3b70aa2b787d58938f40 Mon Sep 17 00:00:00 2001
+From 3c0f875c8d5884384b39bcbbed4ec9be712f93da Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 6 Dec 2026 13:21:53 +0800
 Subject: Windows: cover no longer flickers while the queue opens and closes
@@ -15718,7 +15718,7 @@ index ff89172..c591d89 100644
 2.43.0
 
 
-From f15ae0ecc796433c627aabaad43eae7d421becff Mon Sep 17 00:00:00 2001
+From 07144963c698c97a9b777efbdda0f13b87ea8b4f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 6 Dec 2026 13:24:07 +0800
 Subject: Windows: explicit songs are remembered and badged on song rows, as on
@@ -16092,7 +16092,7 @@ index 31b48ff..6f49866 100644
 2.43.0
 
 
-From 867da213cba02d80cbae92bf0d8eddb375643fb5 Mon Sep 17 00:00:00 2001
+From e02fb8514c9ba30b9b091898d4194a70232a497d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 6 Dec 2026 13:27:00 +0800
 Subject: Local music: custom order for the local songs list with a lock and
@@ -16322,7 +16322,7 @@ index 0000000..42283c4
 2.43.0
 
 
-From 53bfbdb73866c9d685f9846006c5a1377cad232a Mon Sep 17 00:00:00 2001
+From 0c685b03115041d414a285b14a087cecc4301660 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 6 Dec 2026 18:54:41 +0800
 Subject: Windows: reorder lock always shown on local songs; FLAC decoder
@@ -16419,7 +16419,7 @@ index 3700df3..cc507f1 100644
 2.43.0
 
 
-From 1f0a579b38c1515ea0a5718ee53143e3187e2b40 Mon Sep 17 00:00:00 2001
+From 2a5ec97d43a04757a759ae9bb316b24704fe2f09 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 6 Dec 2026 19:27:00 +0800
 Subject: Sort controls: rounded chip and highlighted pill menu instead of
@@ -16503,11 +16503,12 @@ index 337003e..44be08e 100644
 -- 
 2.43.0
 
-From 57e4fb7d26ff7d3987b3c322cbaee10a6c017f1c Mon Sep 17 00:00:00 2001
+
+From 081aeda2af75fec31c4443d2f6758817ada18f61 Mon Sep 17 00:00:00 2001
 From: notK50BML <notK50BML@users.noreply.github.com>
 Date: Mon, 7 Dec 2026 20:34:04 +0800
-Subject: [PATCH] Soulseek logo, ReplayGain, true PCM crossfade, and the song
- cache (player-cache port)
+Subject: Soulseek logo, ReplayGain, true PCM crossfade, and the song cache
+ (player-cache port)
 
 ---
  .../dd3boh/outertune/desktop/AudioSpectrum.kt |  42 +
@@ -18308,13 +18309,14 @@ index 0000000..a17b6a0
 +        directory.listFiles()?.count { it.isFile && it.name.endsWith(".audio") } ?: 0
 +}
 -- 
-2.53.0
+2.43.0
 
-From a04031ca78116a5b85229f8ad7c4c7ba6dcb745e Mon Sep 17 00:00:00 2001
+
+From af8e51b432c61c7e5324646fb2aab0f3dfd85c77 Mon Sep 17 00:00:00 2001
 From: notK50BML <notK50BML@users.noreply.github.com>
 Date: Mon, 7 Dec 2026 21:20:28 +0800
-Subject: [PATCH] Remove the old SoulseekNetwork client: unreferenced and does
- not compile
+Subject: Remove the old SoulseekNetwork client: unreferenced and does not
+ compile
 
 ---
  .../outertune/desktop/SoulseekNetwork.kt      | 880 ------------------
@@ -19208,13 +19210,14 @@ index 90da2d9..0000000
 -    }
 -}
 -- 
-2.53.0
+2.43.0
 
-From 0a9cb4fac895eb5a9ad1b24a553eae03fe261ccc Mon Sep 17 00:00:00 2001
+
+From 22c038359c68ebc99d73bea1054b8d92df66a467 Mon Sep 17 00:00:00 2001
 From: notK50BML <notK50BML@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 11:12:01 +0800
-Subject: [PATCH] Fix local-song reorder, queue total 0:00, crossfade not
- disabling, offline banner dismiss, preview seek
+Subject: Fix local-song reorder, queue total 0:00, crossfade not disabling,
+ offline banner dismiss, preview seek
 
 ---
  .../dd3boh/outertune/desktop/DesktopPlayer.kt |  17 +-
@@ -20366,12 +20369,13 @@ index 0000000..90da2d9
 +    }
 +}
 -- 
-2.53.0
+2.43.0
 
-From 2a90decdedfe2ff37d3b6f4fcf7bdb6b90084bfb Mon Sep 17 00:00:00 2001
+
+From 7fbbb8a1bc902c599e0d92bea38bc9328da4fbac Mon Sep 17 00:00:00 2001
 From: notK50BML <notK50BML@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 12:38:50 +0800
-Subject: [PATCH] QueueOverlay takes songDurations; drop the non-compiling
+Subject: QueueOverlay takes songDurations; drop the non-compiling
  SoulseekNetwork client
 
 ---
@@ -21296,13 +21300,14 @@ index 90da2d9..0000000
 -    }
 -}
 -- 
-2.53.0
+2.43.0
 
-From 62a81edea1e738b51e7a73c4dc50dbb340c71eba Mon Sep 17 00:00:00 2001
+
+From 0a95e5dc86015e00c65e31722c8a3c6c738d3663 Mon Sep 17 00:00:00 2001
 From: notK50BML <notK50BML@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 14:01:22 +0800
-Subject: [PATCH] Album and playlist right-click menu: play next, add to queue,
- add to playlist
+Subject: Album and playlist right-click menu: play next, add to queue, add to
+ playlist
 
 ---
  .../dd3boh/outertune/desktop/LibraryPane.kt   |   5 +-
@@ -22381,13 +22386,14 @@ index 0000000..90da2d9
 +    }
 +}
 -- 
-2.53.0
+2.43.0
 
-From 2eb19b145b14df578897a623d8e325e4460c33ab Mon Sep 17 00:00:00 2001
+
+From 7f6b6132e9672de35f649ae3a730ab5ac211dc17 Mon Sep 17 00:00:00 2001
 From: notK50BML <notK50BML@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 14:19:09 +0800
-Subject: [PATCH] Playlists resolve songs by id; drop the non-compiling
- SoulseekNetwork client
+Subject: Playlists resolve songs by id; drop the non-compiling SoulseekNetwork
+ client
 
 ---
  .../com/dd3boh/outertune/desktop/Main.kt      |   2 +-
@@ -23295,14 +23301,14 @@ index 90da2d9..0000000
 -    }
 -}
 -- 
-2.53.0
+2.43.0
 
-From 887a112c91cd38b8b02872cc0f819b816240deee Mon Sep 17 00:00:00 2001
+
+From d9bb5ca827c62a88635732ea2b245cfef0f0a382 Mon Sep 17 00:00:00 2001
 From: notK50BML <notK50BML@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 15:24:37 +0800
-Subject: [PATCH] Lyrics: no downward jump at line changes; settings search
- scrolls to and highlights the setting; account category shows the signed-in
- name
+Subject: Lyrics: no downward jump at line changes; settings search scrolls to
+ and highlights the setting; account category shows the signed-in name
 
 ---
  .../dd3boh/outertune/desktop/LyricsPane.kt    |  10 +-
@@ -24364,13 +24370,14 @@ index 0000000..90da2d9
 +    }
 +}
 -- 
-2.53.0
+2.43.0
 
-From 168981dd3163b2d629c2aa70a9bccf1beacbff15 Mon Sep 17 00:00:00 2001
+
+From f7d6b0706b1b56e216f5eb0ac6bf87dc2d13515d Mon Sep 17 00:00:00 2001
 From: notK50BML <notK50BML@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 15:35:20 +0800
-Subject: [PATCH] SettingsAnchors is composable; delay import; drop
- SoulseekNetwork again
+Subject: SettingsAnchors is composable; delay import; drop SoulseekNetwork
+ again
 
 ---
  .../outertune/desktop/SettingsAnchors.kt      |   2 +
@@ -25298,13 +25305,14 @@ index 90da2d9..0000000
 -    }
 -}
 -- 
-2.53.0
+2.43.0
 
-From 0f70d0130ced782d14a8285855aad2991d9ffaec Mon Sep 17 00:00:00 2001
+
+From d04887108f6954d26ea17c3fb8185ecb1ac0adab Mon Sep 17 00:00:00 2001
 From: notK50BML <notK50BML@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 15:53:11 +0800
-Subject: [PATCH] Settings search scroll: ScrollState.viewportSize is pixels,
- not IntSize
+Subject: Settings search scroll: ScrollState.viewportSize is pixels, not
+ IntSize
 
 ---
  .../dd3boh/outertune/desktop/SettingsPane.kt  |   2 +-
@@ -26212,13 +26220,14 @@ index 0000000..90da2d9
 +    }
 +}
 -- 
-2.53.0
+2.43.0
 
-From 12a2c3c755ba47fedbbff8f24e9b4db9bbda08e2 Mon Sep 17 00:00:00 2001
+
+From 2a58e51342cbf4a525f498536faf29fcb06fd49c Mon Sep 17 00:00:00 2001
 From: notK50BML <notK50BML@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 16:12:24 +0800
-Subject: [PATCH] Lyrics: every provider gets its own timeout, crossfetch by
- title and artist, retry misses in the background; drop SoulseekNetwork again
+Subject: Lyrics: every provider gets its own timeout, crossfetch by title and
+ artist, retry misses in the background; drop SoulseekNetwork again
 
 ---
  .../com/dd3boh/outertune/desktop/Lyrics.kt    |  46 +-
@@ -27209,13 +27218,14 @@ index 90da2d9..0000000
 -    }
 -}
 -- 
-2.53.0
+2.43.0
 
-From 6c1e7a0aba1be18d48beb22f4a9f2a8f49af71b1 Mon Sep 17 00:00:00 2001
+
+From de72286bf37e814b79d3474aa8d426641be23cbe Mon Sep 17 00:00:00 2001
 From: notK50BML <notK50BML@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 17:30:46 +0800
-Subject: [PATCH] Crossfetch: search needs the songs filter, and keep the
- (text, lyrics) pair intact
+Subject: Crossfetch: search needs the songs filter, and keep the (text,
+ lyrics) pair intact
 
 ---
  .../main/kotlin/com/dd3boh/outertune/desktop/Lyrics.kt | 10 +++++-----
@@ -27248,13 +27258,14 @@ index 68b0b3d..7bc45e9 100644
          }
          return null
 -- 
-2.53.0
+2.43.0
 
-From 0ef7325031a8eb31a4d3747f98223a2c69debaee Mon Sep 17 00:00:00 2001
+
+From 169f8c02cc555ed69aa5188c8380ab56e1fc2361 Mon Sep 17 00:00:00 2001
 From: notK50BML <notK50BML@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 19:51:00 +0800
-Subject: [PATCH] ReplayGain: parse peak tags, pair album tags, actually apply
- boosts; smoother local-song reorder
+Subject: ReplayGain: parse peak tags, pair album tags, actually apply boosts;
+ smoother local-song reorder
 
 ---
  .../dd3boh/outertune/desktop/DesktopPlayer.kt | 14 +++-
@@ -27573,13 +27584,14 @@ index 0000000..d834838
 +    }
 +}
 -- 
-2.53.0
+2.43.0
 
-From 1f5e12d8fd80406a5b53d4f1f9ac1838f444465f Mon Sep 17 00:00:00 2001
+
+From 6e48df8408987399a758a66f90c93ba704008073 Mon Sep 17 00:00:00 2001
 From: notK50BML <notK50BML@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 21:03:44 +0800
-Subject: [PATCH] Crossfade window in output frames at tempo != 1x; stop
- copying whole songs in the tail and cache
+Subject: Crossfade window in output frames at tempo != 1x; stop copying whole
+ songs in the tail and cache
 
 ---
  .../dd3boh/outertune/desktop/DesktopPlayer.kt | 16 ++++++----
@@ -27684,14 +27696,14 @@ index a17b6a0..2b816e4 100644
              // which would have left the older copy of a re-streamed song in place forever.
              Files.move(partial.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING)
 -- 
-2.53.0
+2.43.0
 
-From ae145b1b04b97cd9783ba707d13ecc6df2ac811c Mon Sep 17 00:00:00 2001
+
+From 28cb126805fe9452e53c4956e41801882ecdff61 Mon Sep 17 00:00:00 2001
 From: notK50BML <notK50BML@users.noreply.github.com>
 Date: Wed, 9 Dec 2026 16:34:22 +0800
-Subject: [PATCH] Lyrics: chosen provider beats an unsynced sidecar; lyric
- clicks seek and play; embedded plain lyrics fall back and are read once per
- file
+Subject: Lyrics: chosen provider beats an unsynced sidecar; lyric clicks seek
+ and play; embedded plain lyrics fall back and are read once per file
 
 ---
  .../com/dd3boh/outertune/desktop/DesktopPlayer.kt      | 10 ++++++++++
@@ -27778,6 +27790,417 @@ index 37b7060..d8b94c1 100644
                          onColour = onBackground,
                          fontSize = 20.sp * scale * (lyricsTextScale / 100f),
                          alignment = lyricsAlignment,
+-- 
+2.43.0
+
+
+From bf3cd82b9376a67df16bf9ef8ca0c62751b26b47 Mon Sep 17 00:00:00 2001
+From: c <c@c>
+Date: Wed, 9 Dec 2026 21:26:53 +0800
+Subject: Crossfade: no silent gap, no lost tail
+
+The outgoing line was drained before the next track began, so the next track's whole
+start-up was silence in the middle of the song, just before the held tail. It now plays out
+its buffer while the next track loads, and the tail starts when that ends.
+
+A held tail was dropped when the next track had a different output format (48 kHz stream
+into a 44.1 kHz file) or when the queue changed under it, so the last seconds of the song
+never played. It is now played alone in the first case and written out in the second.
+
+A track shorter than the fade is held for at most half its length.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../dd3boh/outertune/desktop/DesktopPlayer.kt | 111 ++++++++++++++++--
+ 1 file changed, 103 insertions(+), 8 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+index 213d3f6..2a889f8 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+@@ -352,6 +352,19 @@ class DesktopPlayer {
+     /** When [pendingTail] was held back; a stale tail (a stop, then something played much later) is dropped. */
+     private var pendingTailAt: Long = 0L
+ 
++    /**
++     * How long, from [pendingTailAt], the line the tail came from still has sound queued: the tail
++     * continues the song where that ends, so it must not start sooner or the two overlap.
++     */
++    private var pendingTailDelayMs: Long = 0L
++
++    /**
++     * Lines still playing out their last buffered sound after their track handed over (so the next
++     * track can start without waiting for that), and the one playing a tail that could not be mixed.
++     * Stopped with everything else - see [closeLine].
++     */
++    private val lingering = java.util.concurrent.CopyOnWriteArrayList<SourceDataLine>()
++
+     /**
+      * The window is minimised, so nothing shows what the decode loop works out for the screen: the
+      * spectrum is not analysed (an FFT a block, some forty a second) and the position is published a
+@@ -708,6 +721,11 @@ class DesktopPlayer {
+     }
+ 
+     private fun closeLine() {
++        lingering.toList().forEach {
++            runCatching { it.stop() }
++            runCatching { it.close() }
++        }
++        lingering.clear()
+         // stop() before close() so a write blocked on a full buffer returns rather than hanging.
+         line?.let {
+             runCatching { it.stop() }
+@@ -1252,6 +1270,7 @@ class DesktopPlayer {
+         val format = AudioFormat(sampleRate.toFloat(), bitsPerSample, channels, true, bigEndian)
+         val open = (AudioSystem.getLine(DataLine.Info(SourceDataLine::class.java, format)) as SourceDataLine)
+             .also { it.open(format); it.start() }
++        var lingerOpen = false
+         try {
+         if (gen != generation) return@use
+         line = open
+@@ -1270,6 +1289,8 @@ class DesktopPlayer {
+         val bytesPerFrame = (bitsPerSample / 8) * channels.coerceAtLeast(1)
+         val tail = pendingTail.also { pendingTail = null }
+         val tailFormat = pendingTailFormat
++        val handoffAt = pendingTailAt
++        val handoffDelayMs = pendingTailDelayMs
+         val tailUsable = crossfadeMs > 0L && tail != null && tailFormat != null &&
+             tailFormat.sampleRate.toInt() == sampleRate &&
+             tailFormat.sampleSizeInBits == bitsPerSample &&
+@@ -1277,11 +1298,21 @@ class DesktopPlayer {
+             tailFormat.isBigEndian == bigEndian &&
+             System.currentTimeMillis() - pendingTailAt < 15_000
+         val usableTail = if (tailUsable) tail else null
++        // A tail in another output format (a 48 kHz stream into a 44.1 kHz file) cannot be mixed in,
++        // and used to be thrown away - the last seconds of the song simply never played. It is played
++        // as it is instead, through a line of its own, just before this track begins.
++        val looseTail = if (!tailUsable && tail != null && tailFormat != null &&
++            System.currentTimeMillis() - handoffAt < 15_000) tail else null
++        var startWaited = usableTail == null && looseTail == null
+         val tailFramesTotal = usableTail?.size?.toLong()?.div(bytesPerFrame.coerceAtLeast(1)) ?: 0L
+         var tailOffset = 0
+         var tailFramesDone = 0L
+         // A growing buffer: appending to a byte array copied everything held so far on every block.
+         val heldTail = java.io.ByteArrayOutputStream()
++        if (looseTail != null && tailFormat != null) {
++            playTailAlone(looseTail, tailFormat, handoffAt, handoffDelayMs, gen)
++            startWaited = true
++        }
+         // In OUTPUT frames, not song frames: framesWritten counts what the stretched blocks wrote,
+         // which at tempo != 1x is not the song's frame count. Dividing by the rate puts the fade
+         // window at the right point however fast or slow the music is playing.
+@@ -1428,7 +1459,11 @@ class DesktopPlayer {
+             // A pending seek cancels the hold-back: the line is about to be flushed, so the tail
+             // would never be heard anyway. The window is worked out per block, so switching
+             // crossfade off mid-track stops the hold-back at once - see the crossfadeMs setter.
+-            val fadeFrames = if (crossfadeMs > 0L && totalFrames > 0 && hasNextTrack()) crossfadeMs * sampleRate / 1000L else 0L
++            // At most half the track: a short one shorter than the fade would otherwise be held back
++            // whole, and never heard.
++            val fadeFrames = if (crossfadeMs > 0L && totalFrames > 0 && hasNextTrack()) {
++                minOf(crossfadeMs * sampleRate / 1000L, totalFrames / 2)
++            } else 0L
+             val remaining = totalFrames - framesWritten
+             if (fadeFrames > 0L && pendingSeekMs == null && remaining in 0L..fadeFrames) {
+                 heldTail.write(stretched, 0, stretched.size)
+@@ -1444,6 +1479,12 @@ class DesktopPlayer {
+                     tailFramesDone += n / bytesPerFrame.coerceAtLeast(1)
+                     tailOffset += n
+                 }
++                if (!startWaited) {
++                    // The line this tail came from still has sound queued; this continues where it ends.
++                    startWaited = true
++                    val wait = handoffDelayMs - (System.currentTimeMillis() - handoffAt)
++                    if (wait > 0) delay(wait)
++                }
+                 open.write(stretched, 0, stretched.size)
+             }
+ 
+@@ -1465,22 +1506,76 @@ class DesktopPlayer {
+         }
+         // A tail held back at the end of this track is kept for the next play() to mix in - but
+         // only when this play genuinely ran out (not cancelled, not superseded by another track).
+-        if (heldTail.size() > 0 && currentCoroutineContext().isActive && gen == generation && hasNextTrack()) {
+-            pendingTail = heldTail.toByteArray()
+-            pendingTailFormat = format
+-            pendingTailAt = System.currentTimeMillis()
++        if (heldTail.size() > 0 && currentCoroutineContext().isActive && gen == generation) {
++            if (hasNextTrack()) {
++                pendingTail = heldTail.toByteArray()
++                pendingTailFormat = format
++                pendingTailAt = System.currentTimeMillis()
++                // What is still queued on this line: the tail starts when that has been played, and
++                // the line is left to play it out while the next track loads, rather than being
++                // drained first - which put the whole of the next track's start-up as silence in the
++                // middle of the song.
++                pendingTailDelayMs = ((open.bufferSize - open.available()) / bytesPerFrame.coerceAtLeast(1)) * 1000L / sampleRate
++                lingerOpen = true
++            } else {
++                // Nothing follows after all (the queue changed under it): the held end of the song is
++                // played out, not dropped.
++                val bytes = heldTail.toByteArray()
++                var at = 0
++                while (at < bytes.size && gen == generation && currentCoroutineContext().isActive) {
++                    val n = minOf(8192, bytes.size - at)
++                    open.write(bytes, at, n)
++                    at += n
++                }
++            }
+         }
+         // Let whatever is buffered finish rather than cutting the last fraction of a second off.
+-        if (currentCoroutineContext().isActive && gen == generation) open.drain()
++        if (!lingerOpen && currentCoroutineContext().isActive && gen == generation) open.drain()
+         } finally {
+             // This play's own line, closed by this play - never whichever line is current by now.
+-            runCatching { open.stop() }
+-            runCatching { open.close() }
++            if (lingerOpen && gen == generation) {
++                // Handed over to the next track: it plays out what it holds, then closes itself.
++                lingering.add(open)
++                Thread {
++                    runCatching { open.drain() }
++                    runCatching { open.stop() }
++                    runCatching { open.close() }
++                    lingering.remove(open)
++                }.apply { isDaemon = true }.start()
++            } else {
++                runCatching { open.stop() }
++                runCatching { open.close() }
++            }
+             if (line === open) line = null
+         }
+         }
+     }
+ 
++    /**
++     * Plays a held crossfade tail that cannot be mixed into the next track (a different output
++     * format) on a line of its own, after the line it came from has played what it still held.
++     */
++    private suspend fun playTailAlone(tail: ByteArray, format: AudioFormat, handoffAt: Long, delayMs: Long, gen: Long) {
++        val wait = delayMs - (System.currentTimeMillis() - handoffAt)
++        if (wait > 0) delay(wait)
++        val side = (AudioSystem.getLine(DataLine.Info(SourceDataLine::class.java, format)) as SourceDataLine)
++            .also { it.open(format); it.start() }
++        lingering.add(side)
++        try {
++            var at = 0
++            while (at < tail.size && gen == generation && currentCoroutineContext().isActive) {
++                val n = minOf(8192, tail.size - at)
++                side.write(tail, at, n)
++                at += n
++            }
++            if (gen == generation && currentCoroutineContext().isActive) side.drain()
++        } finally {
++            lingering.remove(side)
++            runCatching { side.stop() }
++            runCatching { side.close() }
++        }
++    }
++
+     /**
+      * Plays a file from disk. The song id is "local:...", and [localFiles] says where it lives -
+      * see LocalMusic. Same loop, same processing, same position and seek behaviour as streaming.
+-- 
+2.43.0
+
+
+From 347c1d51bc5c860e7ecc47405a9495291e8d9322 Mon Sep 17 00:00:00 2001
+From: c <c@c>
+Date: Thu, 10 Dec 2026 19:46:26 +0800
+Subject: Crossfade: bigger output buffer to cover next-track start-up;
+ Previous restarts song after 3s
+
+With crossfade on, the output line is opened with a 400 ms buffer so more audio is still
+playing while the next track starts up, shrinking the handoff gap.
+Previous now restarts the current song when past 3 s (or when there is no earlier song),
+matching Media3's seekToPrevious.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../dd3boh/outertune/desktop/DesktopPlayer.kt | 30 +++++++++++++++++--
+ .../dd3boh/outertune/desktop/PlayerQueue.kt   | 13 ++++++++
+ 2 files changed, 41 insertions(+), 2 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+index 2a889f8..ab6e28f 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+@@ -128,6 +128,9 @@ const val VISUALIZER_BANDS = 28
+ /** Room for any block a decoder might return, well past the 1024 an AAC-LC frame carries. */
+ private const val MONO_BUFFER_SAMPLES = 8192
+ 
++/** The output line buffer used when crossfade is on - see DesktopPlayer.openLine. */
++private const val CROSSFADE_LINE_BUFFER_MS = 400
++
+ class DesktopPlayer {
+ 
+     /**
+@@ -1268,8 +1271,7 @@ class DesktopPlayer {
+         val channels = src.channels
+         val bigEndian = src.bigEndian
+         val format = AudioFormat(sampleRate.toFloat(), bitsPerSample, channels, true, bigEndian)
+-        val open = (AudioSystem.getLine(DataLine.Info(SourceDataLine::class.java, format)) as SourceDataLine)
+-            .also { it.open(format); it.start() }
++        val open = openLine(format)
+         var lingerOpen = false
+         try {
+         if (gen != generation) return@use
+@@ -1551,6 +1553,30 @@ class DesktopPlayer {
+         }
+     }
+ 
++    /**
++     * Opens and starts the output line for a track.
++     *
++     * With crossfade on, the line is given a buffer of [CROSSFADE_LINE_BUFFER_MS]. When a track ends,
++     * whatever is queued on its line keeps playing while the next track starts up; the more there
++     * is, the more of that start-up it covers, and a gap is only what start-up takes beyond it. The
++     * default buffer is a fraction of that. The price is that a volume or equaliser change is heard
++     * that much later, so it is only done where the crossfade needs it.
++     */
++    private fun openLine(format: AudioFormat): SourceDataLine {
++        fun fresh() = AudioSystem.getLine(DataLine.Info(SourceDataLine::class.java, format)) as SourceDataLine
++        val frameBytes = format.frameSize
++        if (crossfadeMs > 0L && frameBytes > 0) {
++            val bytes = (format.sampleRate * CROSSFADE_LINE_BUFFER_MS / 1000f).toInt() * frameBytes
++            val line = fresh()
++            if (runCatching { line.open(format, bytes) }.isSuccess) {
++                line.start()
++                return line
++            }
++            runCatching { line.close() }
++        }
++        return fresh().also { it.open(format); it.start() }
++    }
++
+     /**
+      * Plays a held crossfade tail that cannot be mixed into the next track (a different output
+      * format) on a line of its own, after the line it came from has played what it still held.
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlayerQueue.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlayerQueue.kt
+index b0c2583..f304a19 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlayerQueue.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlayerQueue.kt
+@@ -482,8 +482,18 @@ class PlayerQueue(
+         moveTo(queue.orderPosition + 1)
+     }
+ 
++    /**
++     * Previous, the way Android's player does it: past the first few seconds it restarts the song
++     * instead of going back, and so does the first song of a queue that does not loop - there is
++     * no earlier song to go to. Only within the first few seconds does it go to the previous one.
++     */
+     fun previous() {
+         val queue = state.value
++        val hasEarlier = queue.orderPosition > 0 || (queue.repeat != RepeatMode.OFF && queue.order.isNotEmpty())
++        if (queue.current != null && (player.positionMs.value > RESTART_PREVIOUS_AFTER_MS || !hasEarlier)) {
++            player.seekTo(0L)
++            return
++        }
+         if (queue.orderPosition <= 0) {
+             // Either loop wraps, as next does.
+             if (queue.repeat != RepeatMode.OFF && queue.order.isNotEmpty()) moveTo(queue.order.lastIndex)
+@@ -659,5 +669,8 @@ class PlayerQueue(
+ /** How few songs left in a radio before more are asked for - see PlayerQueue.extendIfLow. */
+ private const val EXTEND_WHEN_LEFT = 3
+ 
++/** Past this much of a song, Previous restarts it instead of going back (Media3 default: 3 s). */
++private const val RESTART_PREVIOUS_AFTER_MS = 3000L
++
+ /** A queue put aside, and how far into its song it was. */
+ data class SavedQueue(val state: QueueState, val positionMs: Long)
+-- 
+2.43.0
+
+From 22203c6712d4c42aaaaf192d183761ae904ca711 Mon Sep 17 00:00:00 2001
+From: notK50BML <notK50BML@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 20:18:34 +0800
+Subject: [PATCH] Crossfade: preserve the outgoing buffer only on automatic
+ hand-off
+
+---
+ .../dd3boh/outertune/desktop/DesktopPlayer.kt | 36 ++++++++++++++-----
+ 1 file changed, 27 insertions(+), 9 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+index ab6e28f..1483338 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+@@ -368,6 +368,10 @@ class DesktopPlayer {
+      */
+     private val lingering = java.util.concurrent.CopyOnWriteArrayList<SourceDataLine>()
+ 
++    /** True only inside the natural-end callback, where the queue advances to its next track. */
++    @Volatile
++    private var handingOff = false
++
+     /**
+      * The window is minimised, so nothing shows what the decode loop works out for the screen: the
+      * spectrum is not analysed (an FFT a block, some forty a second) and the position is published a
+@@ -534,7 +538,7 @@ class DesktopPlayer {
+                 // active is the one case that genuinely means "the song ended".
+                 if (currentCoroutineContext().isActive && gen == generation) {
+                     state.value = PlaybackState.Idle
+-                    onFinished?.invoke()
++                    notifyFinished()
+                 }
+             } catch (e: Throwable) {
+                 if (currentCoroutineContext().isActive && gen == generation) {
+@@ -719,16 +723,30 @@ class DesktopPlayer {
+         liveWindowMs.value = 0
+         job?.cancel()
+         job = null
+-        closeLine()
++        closeLine(keepLingering = handingOff)
+         state.value = PlaybackState.Idle
+     }
+ 
+-    private fun closeLine() {
+-        lingering.toList().forEach {
+-            runCatching { it.stop() }
+-            runCatching { it.close() }
++    /** Runs the queue's natural-end advance, marking it so the outgoing buffer can play out. */
++    private fun notifyFinished() {
++        handingOff = true
++        try {
++            onFinished?.invoke()
++        } finally {
++            handingOff = false
++        }
++    }
++
++    private fun closeLine(keepLingering: Boolean = false) {
++        // play() calls stop() even for the queue's automatic advance. Keep the old line only in
++        // that case; an explicit stop or a song chosen by the user must still silence it at once.
++        if (!keepLingering) {
++            lingering.toList().forEach {
++                runCatching { it.stop() }
++                runCatching { it.close() }
++            }
++            lingering.clear()
+         }
+-        lingering.clear()
+         // stop() before close() so a write blocked on a full buffer returns rather than hanging.
+         line?.let {
+             runCatching { it.stop() }
+@@ -1303,7 +1321,7 @@ class DesktopPlayer {
+         // A tail in another output format (a 48 kHz stream into a 44.1 kHz file) cannot be mixed in,
+         // and used to be thrown away - the last seconds of the song simply never played. It is played
+         // as it is instead, through a line of its own, just before this track begins.
+-        val looseTail = if (!tailUsable && tail != null && tailFormat != null &&
++        val looseTail = if (crossfadeMs > 0L && !tailUsable && tail != null && tailFormat != null &&
+             System.currentTimeMillis() - handoffAt < 15_000) tail else null
+         var startWaited = usableTail == null && looseTail == null
+         val tailFramesTotal = usableTail?.size?.toLong()?.div(bytesPerFrame.coerceAtLeast(1)) ?: 0L
+@@ -1639,7 +1657,7 @@ class DesktopPlayer {
+                 play(source, gen)
+                 if (currentCoroutineContext().isActive && gen == generation) {
+                     state.value = PlaybackState.Idle
+-                    onFinished?.invoke()
++                    notifyFinished()
+                 }
+             } catch (e: Throwable) {
+                 if (currentCoroutineContext().isActive && gen == generation) {
 -- 
 2.53.0
 
