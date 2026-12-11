@@ -6,6 +6,7 @@ separate project from the original OuterTune, under the same GPL-3.0 licence.
 
 ### YouTube Music playback
 
+- Search and play YouTube Music, with albums, artists, playlists and a signed-in home feed
 - Streamed Opus 140kbps streams
 - Full access to the YouTube Music song library
 - Song artist and album linking to YouTube Music artist pages
@@ -39,12 +40,22 @@ separate project from the original OuterTune, under the same GPL-3.0 licence.
 - Easy and intuitive gestures (such as double-tap dials to reset them)
 - AutoEQ support
 
+### Discord Rich Presence
+- Discord rich presence showing song title, artist and album
+- Song cover art and artist picture shown
+- Conventional sign-in and token sign in supported
+
+### Listen Together
+- LAN-only sync capable of playing a song concurrently on two devices
+- Automatic and manual drift calibration
+- Simple pairing by selecting devices found on network
+- Stereo L/R mode using two devices
+
 ### Other features (this part is messy, I'm in the process of rewriting the README)
-- Search and play YouTube Music, with albums, artists, playlists and a signed-in home feed
+
 - Word-by-word lyrics (BetterLyrics, QQ Music, LrcLib, KuGou)
 - Local music files: MP3, FLAC and Ogg Vorbis, with their tags and cover art
 - Downloads, liked songs, recently played and local playlists; imports a backup from the phone app
-- Twelve-band equaliser with AutoEQ, compressor, tempo and pitch
 - Dynamic theming from the cover
 - Listen together with a phone or another PC on the same network
 - Discord rich presence, Windows media controls, sleep timer
