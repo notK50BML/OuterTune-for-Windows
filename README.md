@@ -4,6 +4,8 @@ A YouTube Music player for Windows, built to look and work like my fork of the
 [OuterTune Android app](https://github.com/notK50BML/OuterTune). It is an independent port: a
 separate project from the original OuterTune, under the same GPL-3.0 licence.
 
+### Note: The README's feature page is still being edited, features may be missing or mislabelled.
+
 ### YouTube Music playback
 
 - Search and play YouTube Music, with albums, artists, playlists and a signed-in home feed
@@ -14,6 +16,15 @@ separate project from the original OuterTune, under the same GPL-3.0 licence.
 - Personalised home feed, similar to the actual YouTube Music app
 - Cloud playlists
 
+### Appearance
+- Fully user-definable layout editor with individual X/Y free placement of all player UI elements
+- Automatic dynamic theming
+- Ability to select font from any of the pre-installed Windows fonts
+- Optional liquid glass toggleable on individual surfaces
+- Customisable tabs and song chip buttons
+- Five different player styles, including frosted glass and liquid ferrofluid
+- Multiple progress bar styles, including a One UI-inspired wave style
+
 ### Local music playback
 
 - Ability to play most music file formats (MP3, FLAC, OGG and more)
@@ -22,21 +33,28 @@ separate project from the original OuterTune, under the same GPL-3.0 licence.
 
 ### Lyrics
 
-- Word-synced lyrics from multiple providers, such as BetterLyrics, YouLy+, LRCLIB word-synced and QQMusic
-- Word-synced lyrics interpolation to quickly give decent word-synced lyrics from line synced sources
+- Word-synced lyrics from multiple providers, such as BetterLyrics, YouLy+, LRCLIB word-sync and QQMusic
+- Word-synced lyrics interpolation to quickly give quality word-synced lyrics from line synced sources
 - Choice of word-synced lyrics rendering effects
 - Self-scrolling lyrics
 - Lyrics editor
 - Offset timer, with steps in 10ms or 50ms
 - Reorderable lyrics provider priority
+- Ability to select a specific provider
+- Automatic caching of lyrics
+- Lyrics translation and romanisation
+- Optional tag showing lyrics type
 
 ### Equaliser
 - 12-band parametric equaliser
 - Adjustable frequency, Q factor, filter type and decibel value
 - Bass and treble shelving
 - Extensive clipping and distortion protection
+- Equaliser frequency graph
+- Frequency spectrum visualiser
 - Ability to fine-tune audio L/R balance
 - Compressor with attack, release, compression ratio, gain and limiter settings
+- Colour-by-value dials and graphs
 - Easy and intuitive gestures (such as double-tap dials to reset them)
 - AutoEQ support
 
@@ -44,6 +62,7 @@ separate project from the original OuterTune, under the same GPL-3.0 licence.
 - Discord rich presence showing song title, artist and album
 - Song cover art and artist picture shown
 - Conventional sign-in and token sign in supported
+- Rich presence covers for local music from fetched YouTube Music songs (title- and artist-matched)
 
 ### Listen Together
 - LAN-only sync capable of playing a song concurrently on two devices
@@ -51,15 +70,20 @@ separate project from the original OuterTune, under the same GPL-3.0 licence.
 - Simple pairing by selecting devices found on network
 - Stereo L/R mode using two devices
 
-### Other features (this part is messy, I'm in the process of rewriting the README)
+### Local Music
+- Local music player integrated, capable of playing most file formats, including MP3, FLAC, OGG, and more.
+- Word-synced lyrics and full lyrics support
+- Capable of showing cover art and all required metadata
+- Artists linked with their YouTube Music pages
+- Automatic and manual rescanning of folders
 
-- Word-by-word lyrics (BetterLyrics, QQ Music, LrcLib, KuGou)
-- Local music files: MP3, FLAC and Ogg Vorbis, with their tags and cover art
-- Downloads, liked songs, recently played and local playlists; imports a backup from the phone app
-- Dynamic theming from the cover
-- Listen together with a phone or another PC on the same network
-- Discord rich presence, Windows media controls, sleep timer
-- Updates itself from this repo's releases
+### Soulseek Integration
+- Ability to search the Soulseek database
+- UPnP port forwarding for router connections
+- Results filtering and sorting, such as size, queue, download speed, etc.
+- Optional sharing of folders
+- Simple 1-click downloads
+- Shows search result information, such as queue, download speed, etc. 
 
 See [desktop/PARITY.md](desktop/PARITY.md) for a feature-by-feature comparison with the Android app.
 
