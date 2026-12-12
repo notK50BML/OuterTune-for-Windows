@@ -2,11 +2,10 @@
 
 [![OuterTune app icon](https://github.com/OuterTune/OuterTune/raw/dev/assets/outertune.webp)](https://github.com/OuterTune/OuterTune/blob/dev/assets/outertune.webp)
 
-> [!CAUTION]
-> Keep Android Open! Please sign this petition: https://c.org/4ZMvPdZjpp
-
 [![Latest release](https://img.shields.io/github/v/release/notk50bml/outertune-for-windows?label=Latest%20Release)](https://github.com/notk50bml/outertune-for-windows/releases/latest) [![License](https://img.shields.io/github/license/notK50BML/OuterTune?label=License)](https://www.gnu.org/licenses/gpl-3.0)
 
+> [!CAUTION]
+> Keep Android Open! Please sign this petition: https://c.org/4ZMvPdZjpp
 
 A YouTube Music player for Windows, built to look and work like my fork of the
 [OuterTune Android app](https://github.com/notK50BML/OuterTune). The original repository is forked from the [AsterTune](https://github.com/yuuichi-s/AsterTune) repository and is not affiliated or endorsed by the original [OuterTune](github.com/OuterTune/OuterTune) repository. This project under the same GPL-3.0 licence as its forks.
