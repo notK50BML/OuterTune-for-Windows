@@ -28204,3 +28204,523 @@ index ab6e28f..1483338 100644
 -- 
 2.53.0
 
+From 0a0d6aec98723287b498b1e71cc8f019011a93d1 Mon Sep 17 00:00:00 2001
+From: c <c@c>
+Date: Sat, 12 Dec 2026 17:44:44 +0800
+Subject: Media controls: stop serialising updates behind a sleep
+
+Every update parked the media-controls thread for 1.2 s before its re-send, so updates queued up
+behind each other - a new song is several in a row - and Windows' flyout ran seconds behind,
+showing the previous song or the wrong play/pause state. Updates are now coalesced to the latest
+and the re-sends run on a timer.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../outertune/desktop/WindowsMediaControls.kt | 34 +++++++++++++++----
+ 1 file changed, 28 insertions(+), 6 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/WindowsMediaControls.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/WindowsMediaControls.kt
+index a6068d8..6a3e9b5 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/WindowsMediaControls.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/WindowsMediaControls.kt
+@@ -18,7 +18,6 @@ import com.sun.jna.ptr.LongByReference
+ import com.sun.jna.ptr.PointerByReference
+ import java.awt.EventQueue
+ import java.util.UUID
+-import java.util.concurrent.Executors
+ 
+ /**
+  * Windows' own media controls (System Media Transport Controls), for the desktop app.
+@@ -62,7 +61,26 @@ object WindowsMediaControls {
+     @Volatile
+     private var last: (() -> Unit)? = null
+ 
+-    private val thread = Executors.newSingleThreadExecutor { r -> Thread(r, "media-controls").apply { isDaemon = true } }
++    /**
++     * The one thread every COM call is made on. Scheduled rather than plain, so a re-send a moment
++     * later waits on a timer instead of sleeping on this thread: the sleep used to hold up every
++     * update behind it, and with a few updates in a row (a new song is several - queue, loading,
++     * playing) the card ran seconds behind, showing the last song or the wrong play state.
++     */
++    private val thread = java.util.concurrent.ScheduledThreadPoolExecutor(1) { r ->
++        Thread(r, "media-controls").apply { isDaemon = true }
++    }.apply { removeOnCancelPolicy = true }
++
++    /** True while a run of [last] is already queued - a newer ask just replaces what that run will show. */
++    private val queued = java.util.concurrent.atomic.AtomicBoolean(false)
++
++    private fun runLatest() {
++        if (!queued.compareAndSet(false, true)) return
++        thread.execute {
++            queued.set(false)
++            last?.invoke()
++        }
++    }
+     private var smtc: Pointer? = null
+     /** ISystemMediaTransportControls2: shuffle and repeat. */
+     private var smtc2: Pointer? = null
+@@ -144,7 +162,7 @@ object WindowsMediaControls {
+             }, LongByReference()) == 0)
+         }
+         active = true
+-        last?.let { thread.execute(it) }
++        runLatest()
+     }
+ 
+     private fun buttonPressed(args: Pointer) {
+@@ -245,10 +263,14 @@ object WindowsMediaControls {
+         }
+         last = show
+         if (active) {
+-            thread.execute(show)
++            // Only the newest is ever shown: asks that arrive while one is waiting replace it.
++            runLatest()
+             // Windows sometimes drops an update that lands straight after a change of song, which
+-            // leaves the card blank until the next one; the same details again a moment later land.
+-            thread.execute { Thread.sleep(1_200); if (last === show) show() }
++            // leaves the card blank or on the old state until the next one; the same details again a
++            // moment later land. Only if nothing newer has been asked since.
++            for (delayMs in longArrayOf(700, 2_500)) {
++                thread.schedule({ if (last === show) show() }, delayMs, java.util.concurrent.TimeUnit.MILLISECONDS)
++            }
+         }
+     }
+ 
+-- 
+2.43.0
+
+From ffdaa7eb33b40129cea87442eda9071235e059f0 Mon Sep 17 00:00:00 2001
+From: c <c@c>
+Date: Sat, 12 Dec 2026 19:45:43 +0800
+Subject: Playlists: drag to reorder the list itself; Details shows the
+ normalisation gain
+
+The Playlists list has the same lock as a playlist's songs: unlocked, each playlist has a drag
+handle and the order is kept. Details now says what normalisation does to the song.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../com/dd3boh/outertune/desktop/Main.kt      | 18 ++++-
+ .../dd3boh/outertune/desktop/PlaylistsPane.kt | 74 ++++++++++++++++++-
+ 2 files changed, 89 insertions(+), 3 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+index 88af68b..a172aa7 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+@@ -2158,7 +2158,18 @@ internal fun App(
+                         includeRemote = settings.statsIncludeRemote && accountState is AccountState.SignedIn,
+                     )
+                 } else if (tab == NavTab.Playlists) {
++                    // In the order the person arranged them (unlocked, each playlist has a drag
++                    // handle); ones they never placed keep their own order, after the placed ones.
++                    var playlistOrder by remember { mutableStateOf(library.settings.get("playlists.order").orEmpty().lines().filter { it.isNotEmpty() }) }
++                    val orderedPlaylists = remember(playlists, playlistOrder) {
++                        val place = playlistOrder.withIndex().associate { (i, id) -> id to i }
++                        playlists.sortedBy { place[it.id] ?: Int.MAX_VALUE }
++                    }
+                     PlaylistsPane(
++                        onReorder = { ids, done ->
++                            playlistOrder = ids
++                            if (done) library.settings.put("playlists.order", ids.joinToString("\n"))
++                        },
+                         liked = liked,
+                         // Music on this computer is as offline as a download, so it is listed here too,
+                         // after the downloads.
+@@ -2180,7 +2191,7 @@ internal fun App(
+                         onDownloadAll = { title, songs -> downloadAll(title, songs.map { it.toItem() }) },
+                         downloadedIds = downloadedIds,
+                         downloadingTitle = downloadingTitle,
+-                        playlists = playlists,
++                        playlists = orderedPlaylists,
+                         selected = selectedPlaylist,
+                         songsInSelected = openPlaylistSongs,
+                         currentId = queue.current?.id,
+@@ -2982,6 +2993,11 @@ private fun SongDetailsDialog(
+                     s.sampleRate?.let { DetailRow("Sample rate", "${numbers.format(it)} Hz") }
+                     s.bitsPerSample?.let { DetailRow("Bit depth", "$it-bit") }
+                     s.loudnessDb?.let { DetailRow("Loudness", "%.1f dB".format(java.util.Locale.ENGLISH, it)) }
++                    // What normalisation does to this song, so "does it work" has an answer: a song near the
++                    // reference level gets next to nothing, and a song with no loudness figure gets nothing.
++                    s.loudnessDb?.let {
++                        DetailRow("Normalisation", "%+.1f dB when on".format(java.util.Locale.ENGLISH, ReplayGain.streamGainDb(it)))
++                    } ?: DetailRow("Normalisation", "none - this song has no loudness figure")
+                     s.sizeBytes?.let { DetailRow("Size", Downloads.formatSize(it)) }
+                     s.path?.let { DetailRow(if (local) "File" else "Saved at", it) }
+                 }
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
+index bd0948a..7d32045 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
+@@ -7,6 +7,7 @@
+ package com.dd3boh.outertune.desktop
+ 
+ import androidx.compose.ui.zIndex
++import androidx.compose.ui.layout.onSizeChanged
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.ui.draw.clip
+ import androidx.compose.material3.IconButton
+@@ -97,6 +98,8 @@ fun PlaylistsPane(
+     /** While locked a playlist's rows have no drag handles, so a stray drag cannot reorder it - the phone's lock. */
+     editLocked: Boolean = false,
+     onToggleLock: () -> Unit = {},
++    /** The playlists' own order after a drag: the ids in their new order, and whether the drag is over. */
++    onReorder: (List<String>, Boolean) -> Unit = { _, _ -> },
+     /** The open playlist's ⋮: play next, add to queue, export... Rename and Delete are added here. */
+     menuFor: (StoredPlaylist, List<StoredSong>) -> PlaylistActions = { _, _ -> PlaylistActions() },
+     /**
+@@ -107,6 +110,15 @@ fun PlaylistsPane(
+     autoMenuFor: (String, List<StoredSong>) -> PlaylistActions = { _, _ -> PlaylistActions() },
+ ) {
+     var naming by remember { mutableStateOf<NameRequest?>(null) }
++    // Carrying a playlist to a new place in the list - see the drag handle on its row.
++    var draggingAt by remember { mutableStateOf(-1) }
++    var dragOffset by remember { mutableStateOf(0f) }
++    var rowPx by remember { mutableStateOf(0f) }
++    // The 3.dp above and below each card, which the card itself does not measure.
++    val rowGapPx = with(LocalDensity.current) { 6.dp.toPx() }
++    var dragOrder by remember { mutableStateOf<List<String>?>(null) }
++    val shownPlaylists = playlists
++    val latestShown by rememberUpdatedState(shownPlaylists)
+     // Which automatic playlist is open, if one is: "liked" or "downloaded", as on the phone.
+     var auto by remember { mutableStateOf<String?>(null) }
+     // Kept beside the local ones rather than on a tab of their own. They are the same kind of thing
+@@ -193,6 +205,14 @@ fun PlaylistsPane(
+                     modifier = Modifier.weight(1f),
+                 )
+                 // The phone's view switch: shows what pressing it will give.
++                // The same lock as inside a playlist: unlocked, the list's own rows can be dragged.
++                if (!grid) IconButton(onClick = onToggleLock) {
++                    Icon(
++                        if (editLocked) LockIcons.locked else LockIcons.unlocked,
++                        contentDescription = if (editLocked) "Unlock to reorder playlists" else "Lock the order",
++                        modifier = Modifier.size(20.dp),
++                    )
++                }
+                 IconButton(onClick = onToggleGrid) {
+                     Icon(
+                         if (grid) OuterTuneIcons.viewList else OuterTuneIcons.gridView,
+@@ -280,19 +300,30 @@ fun PlaylistsPane(
+                         }
+                     }
+                 }
+-                itemsIndexed(playlists) { _, playlist ->
++                itemsIndexed(shownPlaylists, key = { _, it -> it.id }) { index, playlist ->
++                    val currentIndex by rememberUpdatedState(index)
++                    val held = index == draggingAt
+                     Card(
+                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                         modifier = Modifier
+                             .fillMaxWidth()
+                             .padding(vertical = 3.dp)
++                            .onSizeChanged { rowPx = (it.height + rowGapPx).toFloat() }
++                            // Rows glide to their new places while one is carried.
++                            .animateItem()
++                            .zIndex(if (held) 1f else 0f)
++                            .graphicsLayer {
++                                translationY = if (held) dragOffset else 0f
++                                shadowElevation = if (held) 12f else 0f
++                                alpha = if (held) 0.92f else 1f
++                            }
+                             .clickable { onSelect(playlist) },
+                     ) {
+                         // On a tile like every other row here, so the names line up.
+                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(10.dp)) {
+                             IconTile(OuterTuneIcons.queueMusic, size = 40.dp)
+                             Spacer(modifier = Modifier.width(12.dp))
+-                            Column {
++                            Column(modifier = Modifier.weight(1f)) {
+                                 Text(
+                                     playlist.name,
+                                     style = MaterialTheme.typography.bodyLarge,
+@@ -306,6 +337,45 @@ fun PlaylistsPane(
+                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                 )
+                             }
++                            if (!editLocked) {
++                                Icon(
++                                    OuterTuneIcons.dragHandle,
++                                    contentDescription = "Reorder",
++                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
++                                    modifier = Modifier
++                                        .size(22.dp)
++                                        .pointerHoverIcon(PointerIcon.Hand)
++                                        .pointerInput(playlist.id) {
++                                            // Read through updated state: this gesture outlives each step.
++                                            val finish = {
++                                                draggingAt = -1
++                                                dragOffset = 0f
++                                                dragOrder?.let { onReorder(it, true) }
++                                                dragOrder = null
++                                            }
++                                            detectDragGestures(
++                                                onDragStart = { draggingAt = currentIndex; dragOffset = 0f },
++                                                onDragEnd = { finish() },
++                                                onDragCancel = { finish() },
++                                            ) { change, amount ->
++                                                change.consume()
++                                                dragOffset += amount.y
++                                                val steps = if (rowPx > 0f) (dragOffset / rowPx).toInt() else 0
++                                                if (steps != 0 && draggingAt >= 0) {
++                                                    val list = latestShown.map { it.id }.toMutableList()
++                                                    val target = (draggingAt + steps).coerceIn(0, list.lastIndex)
++                                                    if (target != draggingAt) {
++                                                        list.add(target, list.removeAt(draggingAt))
++                                                        dragOrder = list
++                                                        onReorder(list, false)
++                                                        draggingAt = target
++                                                    }
++                                                    dragOffset -= steps * rowPx
++                                                }
++                                            }
++                                        },
++                                )
++                            }
+                         }
+                     }
+                 }
+-- 
+2.43.0
+
+From 3ebe27217d2b5fda6c8b1aeb52efde1ed3cf5ecf Mon Sep 17 00:00:00 2001
+From: c <c@c>
+Date: Sat, 12 Dec 2026 19:52:35 +0800
+Subject: Playlists: confirm before removing a song
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../dd3boh/outertune/desktop/PlaylistsPane.kt    | 16 +++++++++++++++-
+ 1 file changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
+index 7d32045..2a1f604 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
+@@ -111,6 +111,8 @@ fun PlaylistsPane(
+ ) {
+     var naming by remember { mutableStateOf<NameRequest?>(null) }
+     // Carrying a playlist to a new place in the list - see the drag handle on its row.
++    // A song waiting on "remove from this playlist?" - a ✕ sits right beside the row's play target.
++    var confirmRemove by remember { mutableStateOf<Pair<StoredPlaylist, StoredSong>?>(null) }
+     var draggingAt by remember { mutableStateOf(-1) }
+     var dragOffset by remember { mutableStateOf(0f) }
+     var rowPx by remember { mutableStateOf(0f) }
+@@ -139,6 +141,18 @@ fun PlaylistsPane(
+         )
+     }
+ 
++    confirmRemove?.let { (playlist, song) ->
++        AlertDialog(
++            onDismissRequest = { confirmRemove = null },
++            title = { Text("Remove song?") },
++            text = { Text("Remove \"${song.title}\" from \"${playlist.name}\"?") },
++            confirmButton = {
++                TextButton(onClick = { onRemoveSong(playlist, song); confirmRemove = null }) { Text("OK") }
++            },
++            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text("Cancel") } },
++        )
++    }
++
+     auto?.let { which ->
+         val title = if (which == "liked") "Liked songs" else "Downloaded songs"
+         val songs = if (which == "liked") liked else downloaded
+@@ -487,7 +501,7 @@ fun PlaylistsPane(
+                             onPlay(songsInSelected, index, null)
+                         }
+                     }
+-                    TextButton(onClick = { onRemoveSong(selected, song) }) { Text("✕") }
++                    TextButton(onClick = { confirmRemove = selected to song }) { Text("✕") }
+ 
+                     if (!editLocked) {
+                         // A handle rather than the whole row, for the same reason the queue uses one:
+-- 
+2.43.0
+
+From 8872f84f748bbf8188837121977debe61b7187c6 Mon Sep 17 00:00:00 2001
+From: c <c@c>
+Date: Sat, 12 Dec 2026 19:56:29 +0800
+Subject: Playlists: sort header like the phone's - date created, name, song
+ count, custom order, with direction
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../com/dd3boh/outertune/desktop/Main.kt      | 29 +++++-
+ .../dd3boh/outertune/desktop/PlaylistsPane.kt | 90 ++++++++++++++++++-
+ 2 files changed, 115 insertions(+), 4 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+index a172aa7..2e0e0f5 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+@@ -2161,11 +2161,36 @@ internal fun App(
+                     // In the order the person arranged them (unlocked, each playlist has a drag
+                     // handle); ones they never placed keep their own order, after the placed ones.
+                     var playlistOrder by remember { mutableStateOf(library.settings.get("playlists.order").orEmpty().lines().filter { it.isNotEmpty() }) }
+-                    val orderedPlaylists = remember(playlists, playlistOrder) {
++                    var playlistSort by remember {
++                        mutableStateOf(PlaylistSort.entries.firstOrNull { it.name == library.settings.get("playlists.sort") } ?: PlaylistSort.Created)
++                    }
++                    var playlistDesc by remember { mutableStateOf(library.settings.get("playlists.sortDesc") != "false") }
++                    val orderedPlaylists = remember(playlists, playlistOrder, playlistSort, playlistDesc) {
+                         val place = playlistOrder.withIndex().associate { (i, id) -> id to i }
+-                        playlists.sortedBy { place[it.id] ?: Int.MAX_VALUE }
++                        when (playlistSort) {
++                            PlaylistSort.Custom -> playlists.sortedBy { place[it.id] ?: Int.MAX_VALUE }
++                            else -> {
++                                // Ascending first, then flipped: the library hands them over newest first.
++                                val ascending = when (playlistSort) {
++                                    PlaylistSort.Name -> playlists.sortedBy { it.name.lowercase() }
++                                    PlaylistSort.Count -> playlists.sortedBy { it.songCount }
++                                    else -> playlists.reversed()
++                                }
++                                if (playlistDesc) ascending.reversed() else ascending
++                            }
++                        }
+                     }
+                     PlaylistsPane(
++                        sort = playlistSort,
++                        sortDescending = playlistDesc,
++                        onSort = {
++                            playlistSort = it
++                            library.settings.put("playlists.sort", it.name)
++                        },
++                        onToggleDirection = {
++                            playlistDesc = !playlistDesc
++                            library.settings.put("playlists.sortDesc", playlistDesc.toString())
++                        },
+                         onReorder = { ids, done ->
+                             playlistOrder = ids
+                             if (done) library.settings.put("playlists.order", ids.joinToString("\n"))
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
+index 2a1f604..dd84cf2 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
+@@ -100,6 +100,11 @@ fun PlaylistsPane(
+     onToggleLock: () -> Unit = {},
+     /** The playlists' own order after a drag: the ids in their new order, and whether the drag is over. */
+     onReorder: (List<String>, Boolean) -> Unit = { _, _ -> },
++    /** How the list of playlists is ordered, and which way - the phone's sort header. */
++    sort: PlaylistSort = PlaylistSort.Created,
++    sortDescending: Boolean = true,
++    onSort: (PlaylistSort) -> Unit = {},
++    onToggleDirection: () -> Unit = {},
+     /** The open playlist's ⋮: play next, add to queue, export... Rename and Delete are added here. */
+     menuFor: (StoredPlaylist, List<StoredSong>) -> PlaylistActions = { _, _ -> PlaylistActions() },
+     /**
+@@ -220,7 +225,12 @@ fun PlaylistsPane(
+                 )
+                 // The phone's view switch: shows what pressing it will give.
+                 // The same lock as inside a playlist: unlocked, the list's own rows can be dragged.
+-                if (!grid) IconButton(onClick = onToggleLock) {
++                if (!grid) IconButton(onClick = {
++                    onToggleLock()
++                    // Unlocking is asking to rearrange, which only means something in the person's own
++                    // order: sorted by name there is nowhere for a dragged playlist to go.
++                    if (editLocked && sort != PlaylistSort.Custom) onSort(PlaylistSort.Custom)
++                }) {
+                     Icon(
+                         if (editLocked) LockIcons.locked else LockIcons.unlocked,
+                         contentDescription = if (editLocked) "Unlock to reorder playlists" else "Lock the order",
+@@ -238,6 +248,8 @@ fun PlaylistsPane(
+                 TextButton(onClick = onImport) { Text("Import") }
+             }
+ 
++            PlaylistSortHeader(sort, sortDescending, onSort, onToggleDirection)
++
+             if (grid) {
+                 PlaylistGrid(
+                     playlists = playlists,
+@@ -351,7 +363,7 @@ fun PlaylistsPane(
+                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                 )
+                             }
+-                            if (!editLocked) {
++                            if (!editLocked && sort == PlaylistSort.Custom) {
+                                 Icon(
+                                     OuterTuneIcons.dragHandle,
+                                     contentDescription = "Reorder",
+@@ -891,3 +903,77 @@ private fun CloudPlaylistOption(checked: Boolean, onChange: (Boolean) -> Unit) {
+         }
+     }
+ }
++
++
++/** What the list of playlists is ordered by. [Custom] is the order the person dragged them into. */
++enum class PlaylistSort(val label: String) {
++    Custom("Custom order"), Created("Date created"), Name("Name"), Count("Song count")
++}
++
++/**
++ * The phone's sort header: the sort in a pill that opens the choices, and an arrow for the
++ * direction. Choosing the sort already in use flips the direction, as does the arrow - so tapping
++ * the same one again goes from high to low and back.
++ */
++@Composable
++private fun PlaylistSortHeader(
++    sort: PlaylistSort,
++    descending: Boolean,
++    onSort: (PlaylistSort) -> Unit,
++    onToggleDirection: () -> Unit,
++) {
++    var open by remember { mutableStateOf(false) }
++    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
++        Box {
++            androidx.compose.material3.AssistChip(
++                onClick = { open = true },
++                shape = RoundedCornerShape(50),
++                label = { Text(sort.label, maxLines = 1) },
++                colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
++                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
++                ),
++                border = null,
++            )
++            androidx.compose.material3.DropdownMenu(
++                expanded = open,
++                onDismissRequest = { open = false },
++                shape = RoundedCornerShape(24.dp),
++                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
++                tonalElevation = 6.dp,
++                shadowElevation = 12.dp,
++            ) {
++                Text(
++                    "Sort by",
++                    style = MaterialTheme.typography.labelLarge,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant,
++                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 2.dp),
++                )
++                PlaylistSort.entries.forEach {
++                    val selected = it == sort
++                    androidx.compose.material3.DropdownMenuItem(
++                        text = {
++                            Text(
++                                // The arrow rides on the chosen one, so what a second tap will do is visible.
++                                if (selected && it != PlaylistSort.Custom) it.label + (if (descending) "  ↓" else "  ↑") else it.label,
++                                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
++                            )
++                        },
++                        onClick = {
++                            if (selected) onToggleDirection() else onSort(it)
++                            open = false
++                        },
++                        modifier = Modifier
++                            .padding(horizontal = 8.dp, vertical = 1.dp)
++                            .clip(RoundedCornerShape(16.dp))
++                            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
++                    )
++                }
++                Spacer(Modifier.size(4.dp))
++            }
++        }
++        // Nothing to flip in the person's own order.
++        if (sort != PlaylistSort.Custom) {
++            TextButton(onClick = onToggleDirection) { Text(if (descending) "↓" else "↑") }
++        }
++    }
++}
+-- 
+2.43.0
+
