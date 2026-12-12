@@ -1,8 +1,7 @@
 # OuterTune for Windows
 
 A YouTube Music player for Windows, built to look and work like my fork of the
-[OuterTune Android app](https://github.com/notK50BML/OuterTune). It is an independent port: a
-separate project from the original OuterTune, under the same GPL-3.0 licence.
+[OuterTune Android app](https://github.com/notK50BML/OuterTune). The original repository is forked from the [AsterTune](https://github.com/yuuichi-s/AsterTune) repository and is not affiliated or endorsed by the original [OuterTune](github.com/OuterTune/OuterTune) repository. This project under the same GPL-3.0 licence as its forks.
 
 ### Note: The README's feature page is still being edited, features may be missing or mislabelled.
 
