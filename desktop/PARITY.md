@@ -44,8 +44,8 @@ planned** (deliberately, with a reason).
 | Tempo / pitch | done | WSOLA; the phone uses ExoPlayer's own. Deliberately not persisted - these are adjustments to the thing playing now, and restoring 0.8x on launch would read as a broken player |
 | Bass/treble/balance tone knobs | done | Bass and treble are a reading of the bands already there - the average at or below 250Hz and at or above 4kHz - so the dials and the sliders cannot contradict each other. Balance is the phone's own attenuate-the-far-side law, applied after the visualiser's measurement point so a pan does not read as the music getting quieter |
 | Gapless / crossfade | partial | The next track is fetched while the current one plays, which removes the several seconds of download that was most of the gap. Not sample-accurate gapless: the line is still reopened per track and AAC's encoder delay/padding are not trimmed, so a continuous album still has a short seam. Crossfade is not started |
-| Audio normalisation | not planned yet | Nothing has asked for it |
-| Local file playback | **planned** | Android scans folders and plays local files. The desktop decodes AAC from YouTube only — a local-file path needs a decoder per format |
+| Audio normalisation | done | Audio volume level normalisation in the form of ReplayGain |
+| Local file playback | done | capable of playing multiple file types, including lossless FLAC and MP3, as well as others |
 
 ## Library and browsing
 
@@ -60,10 +60,10 @@ planned** (deliberately, with a reason).
 | Home feed | done | Loads signed-in or signed-out; reloads on account change and on retry |
 | Explore / mood and genres | planned | Follows the home feed; same API surface |
 | History | **planned** | The database already records plays; this is mostly a screen |
-| Stats | planned | Depends on history |
-| Library albums / artists screens | planned | Needs a dedicated library-browse screen; album pages themselves exist |
-| Local files and folders | planned | See local file playback |
-| Auto playlists (liked, downloaded, etc.) | partial | Liked exists as a section, not as a playlist |
+| Stats | done | Full stats page with options to toggle between time listened and times played, as well as top songs, artists and albums, and fully compatible Firebase database sync with Android |
+| Library albums / artists screens | done | Artist and album screens in place, with added artist descriptions |
+| Local files and folders | done | Fully functional and on the same level as Android |
+| Auto playlists (liked, downloaded, etc.) | done | Automatically created liked and downloaded playlists, as well as YouTube Music's own |
 | Online playlists | done | The account's saved playlists load and play; a local playlist is still local-only |
 | Backup import (from the phone) | done | Merges the phone's zip into this library - songs, likes, playlists. Safe to re-run |
 | Downloads | done | A download manager, a cache directory under the library, and a "downloaded" state the player consults before the network |
@@ -100,8 +100,7 @@ rather than parity.
 | Account sync | done | Feeds the home feed, saved playlists, and library-song lookups |
 | Listen Together | done | Same protocol as the phone, byte-for-byte - `Protocol` through `FollowerSession` are ported verbatim. `LanDiscovery` uses jmDNS instead of `NsdManager`; a phone and this build can host or follow each other directly |
 | Discord rich presence | done | Token paste, test connection, enable switch, and the logged-in account name |
-| App icon / updater / about | mostly not applicable | |
-| Setup wizard | not planned | |
+| Setup wizard | done | Installer executable with option to install for all users and update release |
 
 ---
 
@@ -113,9 +112,6 @@ all done now. This is what is left.
 1. **True gapless** - prefetching removed the download from the track boundary, but the line is
    still reopened per track and AAC delay/padding are not trimmed. Closing the rest means keeping
    one line open across tracks of matching format and reading the encoder's own padding counts.
-2. **Local file playback** - the last small self-contained one. Saved EQ profiles and the tone
-   knobs are done: the equaliser, its curve, the compressor and the balance now survive the window
-   closing, which none of them did before at all.
 3. **Library albums/artists browse screens**, **history**, **multi-select** - round out browsing.
 4. **The elaborate GPU visualiser** — deliberately last.
 
