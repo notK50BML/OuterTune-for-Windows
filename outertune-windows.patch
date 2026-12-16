@@ -28724,3 +28724,1221 @@ index 2a1f604..dd84cf2 100644
 -- 
 2.43.0
 
+From 410c686093af17148a657199f6e1d3fa19af4477 Mon Sep 17 00:00:00 2001
+From: notK50BML <notK50BML@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 19:02:04 +0800
+Subject: [PATCH] Playlists: search, sort, select and richer headers; Soulseek
+ filter row; full play history
+
+---
+ .../com/dd3boh/outertune/desktop/Database.kt  |  30 ++
+ .../dd3boh/outertune/desktop/HistoryPane.kt   | 150 +++++++
+ .../com/dd3boh/outertune/desktop/HomePane.kt  |  20 +-
+ .../dd3boh/outertune/desktop/LibraryStore.kt  |   3 +
+ .../com/dd3boh/outertune/desktop/Main.kt      |  13 +-
+ .../outertune/desktop/OnlinePlaylistPane.kt   |   3 +-
+ .../outertune/desktop/PlaylistSongBrowser.kt  | 395 ++++++++++++++++++
+ .../dd3boh/outertune/desktop/PlaylistsPane.kt | 251 ++++-------
+ .../dd3boh/outertune/desktop/SoulseekPane.kt  |  62 +--
+ 9 files changed, 712 insertions(+), 215 deletions(-)
+ create mode 100644 desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HistoryPane.kt
+ create mode 100644 desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistSongBrowser.kt
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Database.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Database.kt
+index 95ed1dd..a6a603e 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Database.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Database.kt
+@@ -733,6 +733,33 @@ class Database(file: File) {
+         added
+     }
+ 
++    /**
++     * Every individual play, newest first, with a stable event id for list keys. Unlike
++     * [recentlyPlayed], this reads play_event rather than the one-row-per-song play_history table,
++     * so hearing the same song twice still produces two history rows.
++     */
++    fun playHistory(offset: Int, limit: Int): List<PlayHistoryEntry> = synchronized(lock) {
++        val rows = connection.prepareStatement(
++            """
++            SELECT e.rowid, s.id, s.title, s.artists, s.thumbnail, e.playedAt
++            FROM play_event e JOIN song s ON s.id = e.songId
++            ORDER BY e.playedAt DESC, e.rowid DESC LIMIT ? OFFSET ?
++            """.trimIndent()
++        ).use { st ->
++            st.setInt(1, limit)
++            st.setInt(2, offset)
++            st.executeQuery().use { rs ->
++                buildList {
++                    while (rs.next()) {
++                        add(PlayHistoryEntry(rs.getLong(1), StoredSong(rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5)), rs.getLong(6)))
++                    }
++                }
++            }
++        }
++        val credits = creditsForLocked(rows.map { it.song.id })
++        return rows.map { row -> row.copy(song = row.song.copy(artistList = credits[row.song.id].orEmpty())) }
++    }
++
+     fun artistThumbnail(artistId: String): String? = synchronized(lock) {
+         connection.prepareStatement("SELECT thumbnail FROM artist WHERE id = ?").use { st ->
+             st.setString(1, artistId)
+@@ -1875,6 +1902,9 @@ class Database(file: File) {
+     }
+ }
+ 
++/** One individual play in the full history, including repeats of the same song. */
++data class PlayHistoryEntry(val eventId: Long, val song: StoredSong, val playedAt: Long)
++
+ /** A playlist as the list screen needs it: enough to show a row without reading its songs. */
+ data class StoredPlaylist(
+     val id: String,
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HistoryPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HistoryPane.kt
+new file mode 100644
+index 0000000..ec7250b
+--- /dev/null
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HistoryPane.kt
+@@ -0,0 +1,150 @@
++/*
++ * Copyright (C) 2026 OuterTune Project
++ *
++ * SPDX-License-Identifier: GPL-3.0
++ */
++
++package com.dd3boh.outertune.desktop
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.rememberLazyListState
++import androidx.compose.material3.CircularProgressIndicator
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.derivedStateOf
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.unit.dp
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.withContext
++import java.time.Instant
++import java.time.LocalDate
++import java.time.ZoneId
++import java.time.format.DateTimeFormatter
++import java.util.Locale
++
++/** Every play in the local library, including repeated plays of one song, paged as it is scrolled. */
++@Composable
++fun HistoryPane(
++    library: LibraryStore,
++    currentId: String?,
++    onBack: () -> Unit,
++    onPlay: (List<StoredSong>, Int) -> Unit,
++) {
++    var entries by remember { mutableStateOf<List<PlayHistoryEntry>>(emptyList()) }
++    var loading by remember { mutableStateOf(false) }
++    var hasMore by remember { mutableStateOf(true) }
++    var failure by remember { mutableStateOf<String?>(null) }
++    val scope = rememberCoroutineScope()
++    val listState = rememberLazyListState()
++
++    fun load() {
++        if (loading || !hasMore) return
++        loading = true
++        scope.launch {
++            try {
++                val page = withContext(Dispatchers.IO) { library.playHistory(entries.size, HISTORY_PAGE_SIZE) }
++                entries += page
++                hasMore = page.size == HISTORY_PAGE_SIZE
++                failure = null
++            } catch (error: Throwable) {
++                failure = error.message ?: "Could not load history."
++            } finally {
++                loading = false
++            }
++        }
++    }
++    LaunchedEffect(Unit) { load() }
++    val nearEnd by remember {
++        derivedStateOf {
++            val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
++            last >= entries.lastIndex - 4
++        }
++    }
++    LaunchedEffect(nearEnd, entries.size) { if (nearEnd) load() }
++
++    Column(modifier = Modifier.fillMaxSize()) {
++        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
++            TextButton(onClick = onBack) { Text("← Home") }
++            Text("History", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
++            if (entries.isNotEmpty()) {
++                Text("${entries.size}${if (hasMore) "+" else ""} plays", color = MaterialTheme.colorScheme.onSurfaceVariant)
++            }
++        }
++        if (entries.isEmpty() && !loading) {
++            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
++                Text(failure ?: "No plays yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
++            }
++            return@Column
++        }
++        val zone = ZoneId.systemDefault()
++        val today = LocalDate.now(zone)
++        val songs = entries.map { it.song }
++        LazyColumn(state = listState, modifier = Modifier.weight(1f)) {
++            items(entries.size, key = { entries[it].eventId }) { index ->
++                val entry = entries[index]
++                val day = Instant.ofEpochMilli(entry.playedAt).atZone(zone).toLocalDate()
++                val previousDay = entries.getOrNull(index - 1)?.let {
++                    Instant.ofEpochMilli(it.playedAt).atZone(zone).toLocalDate()
++                }
++                Column {
++                    if (day != previousDay) {
++                        Text(
++                            when (day) {
++                                today -> "Today"
++                                today.minusDays(1) -> "Yesterday"
++                                else -> day.format(HISTORY_DAY_FORMAT)
++                            },
++                            style = MaterialTheme.typography.titleSmall,
++                            fontWeight = FontWeight.Bold,
++                            modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),
++                        )
++                    }
++                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
++                        Box(modifier = Modifier.weight(1f)) {
++                            StoredSongRow(entry.song, playing = entry.song.id == currentId) { onPlay(songs, index) }
++                        }
++                        Text(
++                            Instant.ofEpochMilli(entry.playedAt).atZone(zone).format(HISTORY_TIME_FORMAT),
++                            style = MaterialTheme.typography.bodySmall,
++                            color = MaterialTheme.colorScheme.onSurfaceVariant,
++                            modifier = Modifier.padding(end = 12.dp),
++                        )
++                    }
++                }
++            }
++            if (loading) {
++                item(key = "loading") {
++                    Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
++                        CircularProgressIndicator()
++                    }
++                }
++            }
++            failure?.let {
++                item(key = "failure") {
++                    TextButton(onClick = { failure = null; load() }) { Text("$it Retry") }
++                }
++            }
++        }
++    }
++}
++
++private const val HISTORY_PAGE_SIZE = 100
++private val HISTORY_DAY_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.getDefault())
++private val HISTORY_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HomePane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HomePane.kt
+index 24f088f..6a64f4b 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HomePane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HomePane.kt
+@@ -41,6 +41,7 @@ import androidx.compose.material3.Button
+ import androidx.compose.material3.CircularProgressIndicator
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+@@ -101,6 +102,8 @@ fun HomePane(
+     similar: List<HomePage.Section> = emptyList(),
+     /** Explore's new albums. */
+     newReleases: List<AlbumItem> = emptyList(),
++    /** Opens the complete local play history, including repeated plays. */
++    onOpenHistory: () -> Unit = {},
+ ) {
+     val listState = rememberLazyListState()
+     // As on the phone: the feed carries on as it is scrolled, a few shelves before the end.
+@@ -171,6 +174,7 @@ fun HomePane(
+                     title = "Keep listening",
+                     songs = recent,
+                     currentId = currentId,
++                    action = { TextButton(onClick = onOpenHistory) { Text("History") } },
+                 ) { index -> onPlayStored(recent, index, "Keep listening") }
+             }
+         }
+@@ -378,15 +382,19 @@ private fun StoredRow(
+     title: String,
+     songs: List<StoredSong>,
+     currentId: String?,
++    action: (@Composable () -> Unit)? = null,
+     onPlay: (Int) -> Unit,
+ ) {
+     Column(modifier = Modifier.padding(bottom = 24.dp)) {
+-        Text(
+-            text = title,
+-            style = MaterialTheme.typography.titleLarge,
+-            fontWeight = FontWeight.Bold,
+-            modifier = Modifier.padding(start = 28.dp, bottom = 10.dp),
+-        )
++        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 28.dp, bottom = 10.dp)) {
++            Text(
++                text = title,
++                style = MaterialTheme.typography.titleLarge,
++                fontWeight = FontWeight.Bold,
++                modifier = Modifier.weight(1f),
++            )
++            action?.invoke()
++        }
+         val sideState2 = rememberLazyListState()
+         LazyRow(
+             state = sideState2,
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryStore.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryStore.kt
+index b234023..ed9d305 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryStore.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryStore.kt
+@@ -206,6 +206,9 @@ class LibraryStore(
+         recentlyPlayed.value = emptyList()
+     }
+ 
++    /** Every play, not only the latest per song. Paged so a long history is read as it is scrolled. */
++    fun playHistory(offset: Int, limit: Int): List<PlayHistoryEntry> = db.playHistory(offset, limit)
++
+     fun topSongs(sinceMs: Long, limit: Int = 50, remote: Map<String, HistoryTally.Plays> = emptyMap()) =
+         db.topSongs(sinceMs, limit, remote)
+     fun playCounts(sinceMs: Long) = db.playCounts(sinceMs)
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+index 2e0e0f5..b3e4aea 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+@@ -1064,6 +1064,7 @@ internal fun App(
+     }
+     val lyrics = extras?.takeIf { it.first === baseLyrics }?.second ?: baseLyrics
+     var openPlaylist by remember { mutableStateOf<StoredPlaylist?>(null) }
++    var showHistory by remember { mutableStateOf(false) }
+     var addingToPlaylist by remember { mutableStateOf<StoredSong?>(null) }
+     // A playlist's name and every song in it, being added to other playlists at once.
+     var importingPlaylist by remember { mutableStateOf(false) }
+@@ -1915,6 +1916,7 @@ internal fun App(
+             pageHistory.clear()
+             openPlaylist = null
+             openOnlinePlaylist = null
++            showHistory = false
+             query = ""
+             searchedFor = null
+             error = null
+@@ -2023,7 +2025,14 @@ internal fun App(
+                 // A page opened from another is drawn over it: an artist or album opened from a
+                 // playlist (or from the player while one was showing) used to stay hidden under the
+                 // playlist until Back was pressed.
+-                if (albumId != null) {
++                if (showHistory) {
++                    HistoryPane(
++                        library = library,
++                        currentId = queue.current?.id,
++                        onBack = { showHistory = false },
++                        onPlay = { songs, index -> playerQueue.play(songs.map { it.toItem() }, index, "History") },
++                    )
++                } else if (albumId != null) {
+                     AlbumPane(
+                         onDownloadAll = downloadAll,
+                         downloadedIds = downloadedIds,
+@@ -2217,6 +2226,7 @@ internal fun App(
+                         downloadedIds = downloadedIds,
+                         downloadingTitle = downloadingTitle,
+                         playlists = orderedPlaylists,
++                        songsForPlaylist = library::playlistSongs,
+                         selected = selectedPlaylist,
+                         songsInSelected = openPlaylistSongs,
+                         currentId = queue.current?.id,
+@@ -2320,6 +2330,7 @@ internal fun App(
+                                         }
+                                     }
+                                 },
++                                onOpenHistory = { showHistory = true },
+                                 onPlaySong = { songs, index ->
+                                     playerQueue.play(songs, index, "Home")
+                                 },
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/OnlinePlaylistPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/OnlinePlaylistPane.kt
+index 8417428..3d2b5ff 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/OnlinePlaylistPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/OnlinePlaylistPane.kt
+@@ -67,7 +67,8 @@ suspend fun loadOnlinePlaylist(playlistId: String): OnlinePlaylistState = withCo
+                 next = more.continuation
+                 pages++
+             }
+-            OnlinePlaylistState.Ready(page.playlist, songs.distinctBy { it.id })
++            // Entries, not unique songs: YouTube playlists may deliberately contain a song twice.
++            OnlinePlaylistState.Ready(page.playlist, songs)
+         },
+         onFailure = {
+             OnlinePlaylistState.Failed("Could not load this playlist: ${it.message ?: it::class.simpleName}")
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistSongBrowser.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistSongBrowser.kt
+new file mode 100644
+index 0000000..dff9d7d
+--- /dev/null
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistSongBrowser.kt
+@@ -0,0 +1,395 @@
++/*
++ * Copyright (C) 2026 OuterTune Project
++ *
++ * SPDX-License-Identifier: GPL-3.0
++ */
++
++package com.dd3boh.outertune.desktop
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.gestures.detectDragGestures
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.LazyRow
++import androidx.compose.foundation.lazy.itemsIndexed
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.AlertDialog
++import androidx.compose.material3.AssistChip
++import androidx.compose.material3.AssistChipDefaults
++import androidx.compose.material3.Button
++import androidx.compose.material3.Checkbox
++import androidx.compose.material3.DropdownMenu
++import androidx.compose.material3.DropdownMenuItem
++import androidx.compose.material3.Icon
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.OutlinedButton
++import androidx.compose.material3.OutlinedTextField
++import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberUpdatedState
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.input.pointer.PointerIcon
++import androidx.compose.ui.input.pointer.pointerHoverIcon
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.zIndex
++
++/** The song orders Windows has the metadata to provide. Added is the reverse of the stored order. */
++internal enum class PlaylistSongSort(val label: String) {
++    Custom("Custom order"),
++    Name("Name"),
++    Artist("Artist"),
++    Added("Date added"),
++}
++
++private val BROWSER_ROW_HEIGHT = 60.dp
++
++private data class PlaylistSongEntry(
++    val key: Any,
++    val originalIndex: Int,
++    val song: StoredSong,
++)
++
++/**
++ * The shared body of a local, Liked or Downloaded playlist: search, sorting, selection and songs.
++ * Custom dragging is available only in the unfiltered custom order, so a drag never changes a
++ * different pair of rows from the ones under the pointer. Selection follows occurrence keys rather
++ * than song ids, because a playlist may contain the same song twice.
++ */
++@Composable
++internal fun PlaylistSongBrowser(
++    resetKey: Any,
++    title: String,
++    songs: List<StoredSong>,
++    currentId: String?,
++    sourceNewestFirst: Boolean,
++    onPlay: (List<StoredSong>, Int, String?) -> Unit,
++    menuFor: (List<StoredSong>) -> PlaylistActions,
++    allowReorder: Boolean = false,
++    editLocked: Boolean = true,
++    onMoveSong: ((Int, Int) -> Unit)? = null,
++    onRemoveSong: ((StoredSong) -> Unit)? = null,
++) {
++    var query by remember(resetKey) { mutableStateOf("") }
++    var sort by remember(resetKey) { mutableStateOf(if (sourceNewestFirst) PlaylistSongSort.Added else PlaylistSongSort.Custom) }
++    var descending by remember(resetKey) { mutableStateOf(true) }
++    var selecting by remember(resetKey) { mutableStateOf(false) }
++    var selectedKeys by remember(resetKey) { mutableStateOf(setOf<Any>()) }
++    var pendingRemoval by remember(resetKey) { mutableStateOf<List<StoredSong>?>(null) }
++
++    val entries = remember(songs) {
++        uniqueKeys(songs) { it.id }.mapIndexed { index, key -> PlaylistSongEntry(key, index, songs[index]) }
++    }
++    // A removal or cloud refresh must not leave selections pointing at rows which no longer exist.
++    LaunchedEffect(entries) {
++        val valid = entries.mapTo(hashSetOf()) { it.key }
++        selectedKeys = selectedKeys.filterTo(linkedSetOf()) { it in valid }
++        if (entries.isEmpty()) selecting = false
++    }
++    val shown = remember(entries, query, sort, descending, sourceNewestFirst) {
++        val matching = if (query.isBlank()) entries else entries.filter {
++            it.song.title.contains(query.trim(), ignoreCase = true) ||
++                it.song.artists.contains(query.trim(), ignoreCase = true)
++        }
++        val ordered = when (sort) {
++            PlaylistSongSort.Custom -> matching
++            PlaylistSongSort.Name -> matching.sortedWith(compareBy({ it.song.title.lowercase() }, { it.originalIndex }))
++            PlaylistSongSort.Artist -> matching.sortedWith(
++                compareBy({ it.song.artists.lowercase() }, { it.song.title.lowercase() }, { it.originalIndex })
++            )
++            PlaylistSongSort.Added -> if (sourceNewestFirst) {
++                // Liked songs arrive newest first; custom playlist entries arrive oldest first.
++                matching.sortedByDescending { it.originalIndex }
++            } else {
++                matching.sortedBy { it.originalIndex }
++            }
++        }
++        if (sort != PlaylistSongSort.Custom && descending) ordered.reversed() else ordered
++    }
++    val chosen = entries.filter { it.key in selectedKeys }
++    val shownSongs = shown.map { it.song }
++
++    Column(modifier = Modifier.fillMaxSize()) {
++        Row(verticalAlignment = Alignment.CenterVertically) {
++            OutlinedTextField(
++                value = query,
++                onValueChange = { query = it },
++                placeholder = { Text("Search in $title") },
++                leadingIcon = { Icon(OuterTuneIcons.search, contentDescription = null, modifier = Modifier.size(20.dp)) },
++                singleLine = true,
++                shape = RoundedCornerShape(50),
++                modifier = Modifier.weight(1f).typingField().liquidGlass(GlassKind.Search),
++            )
++            Spacer(Modifier.width(6.dp))
++            TextButton(onClick = {
++                selecting = !selecting
++                if (!selecting) selectedKeys = emptySet()
++            }) { Text(if (selecting) "Done" else "Select") }
++        }
++        PlaylistSongSortHeader(sort, descending, onSort = {
++            if (it == sort && it != PlaylistSongSort.Custom) descending = !descending else sort = it
++        }, onToggleDirection = { descending = !descending })
++
++        if (selecting) {
++            LazyRow(
++                horizontalArrangement = Arrangement.spacedBy(4.dp),
++                verticalAlignment = Alignment.CenterVertically,
++                modifier = Modifier.padding(bottom = 4.dp),
++            ) {
++                item { Text("${chosen.size} selected", style = MaterialTheme.typography.labelLarge) }
++                item {
++                    TextButton(onClick = {
++                        val visibleKeys = shown.map { it.key }.toSet()
++                        selectedKeys = if (visibleKeys.all { it in selectedKeys }) {
++                            selectedKeys - visibleKeys
++                        } else {
++                            selectedKeys + visibleKeys
++                        }
++                    }) { Text(if (shown.isNotEmpty() && shown.all { it.key in selectedKeys }) "Select none" else "Select all") }
++                }
++                if (chosen.isNotEmpty()) {
++                    item { TextButton(onClick = { onPlay(chosen.map { it.song }, 0, title) }) { Text("Play") } }
++                    item { TextButton(onClick = { onPlay(chosen.map { it.song }.shuffled(), 0, title) }) { Text("Shuffle") } }
++                    item { PlaylistMenuButton(menuFor(chosen.map { it.song })) }
++                    if (onRemoveSong != null) {
++                        item { TextButton(onClick = { pendingRemoval = chosen.map { it.song } }) { Text("Remove") } }
++                    }
++                }
++            }
++        }
++
++        if (shown.isEmpty()) {
++            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
++                Text(
++                    if (query.isBlank()) "No songs here yet." else "No songs match \"$query\".",
++                    color = MaterialTheme.colorScheme.onSurfaceVariant,
++                )
++            }
++            return@Column
++        }
++
++        var dragging by remember(resetKey) { mutableStateOf(-1) }
++        var dragOffset by remember(resetKey) { mutableStateOf(0f) }
++        val rowHeightPx = with(LocalDensity.current) { BROWSER_ROW_HEIGHT.toPx() }
++        LazyColumn(modifier = Modifier.weight(1f)) {
++            itemsIndexed(shown, key = { _, entry -> entry.key }) { index, entry ->
++                val song = entry.song
++                val currentIndex by rememberUpdatedState(entry.originalIndex)
++                val held = entry.originalIndex == dragging
++                Row(
++                    verticalAlignment = Alignment.CenterVertically,
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .height(BROWSER_ROW_HEIGHT)
++                        .animateItem()
++                        .zIndex(if (held) 1f else 0f)
++                        .graphicsLayer {
++                            translationY = if (held) dragOffset else 0f
++                            shadowElevation = if (held) 12f else 0f
++                            alpha = if (held) 0.92f else 1f
++                        }
++                        .background(if (held) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f) else Color.Transparent),
++                ) {
++                    if (selecting) {
++                        Checkbox(
++                            checked = entry.key in selectedKeys,
++                            onCheckedChange = {
++                                selectedKeys = if (entry.key in selectedKeys) selectedKeys - entry.key else selectedKeys + entry.key
++                            },
++                        )
++                    }
++                    Box(modifier = Modifier.weight(1f)) {
++                        StoredSongRow(song, playing = song.id == currentId, actions = !selecting) {
++                            if (selecting) {
++                                selectedKeys = if (entry.key in selectedKeys) selectedKeys - entry.key else selectedKeys + entry.key
++                            } else {
++                                onPlay(shownSongs, index, title)
++                            }
++                        }
++                    }
++                    if (!selecting && onRemoveSong != null) {
++                        TextButton(onClick = { pendingRemoval = listOf(song) }) { Text("✕") }
++                    }
++                    if (!selecting && allowReorder && !editLocked && sort == PlaylistSongSort.Custom && query.isBlank() && onMoveSong != null) {
++                        Icon(
++                            OuterTuneIcons.dragHandle,
++                            contentDescription = "Reorder",
++                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
++                            modifier = Modifier
++                                .padding(end = 8.dp)
++                                .size(22.dp)
++                                .pointerHoverIcon(PointerIcon.Hand)
++                                .pointerInput(entry.key) {
++                                    detectDragGestures(
++                                        onDragStart = { dragging = currentIndex; dragOffset = 0f },
++                                        onDragEnd = { dragging = -1; dragOffset = 0f },
++                                        onDragCancel = { dragging = -1; dragOffset = 0f },
++                                    ) { change, amount ->
++                                        change.consume()
++                                        dragOffset += amount.y
++                                        val steps = (dragOffset / rowHeightPx).toInt()
++                                        if (steps != 0 && dragging >= 0) {
++                                            val target = (dragging + steps).coerceIn(0, songs.lastIndex)
++                                            if (target != dragging) {
++                                                onMoveSong(dragging, target)
++                                                dragging = target
++                                            }
++                                            dragOffset -= steps * rowHeightPx
++                                        }
++                                    }
++                                },
++                        )
++                    }
++                }
++            }
++        }
++    }
++
++    pendingRemoval?.let { removing ->
++        AlertDialog(
++            onDismissRequest = { pendingRemoval = null },
++            title = { Text(if (removing.size == 1) "Remove song?" else "Remove ${removing.size} songs?") },
++            text = {
++                Text(
++                    if (removing.size == 1) "Remove \"${removing.first().title}\" from \"$title\"?"
++                    else "Remove ${removing.size} songs from \"$title\"?"
++                )
++            },
++            confirmButton = {
++                TextButton(onClick = {
++                    removing.forEach { onRemoveSong?.invoke(it) }
++                    pendingRemoval = null
++                    selectedKeys = emptySet()
++                }) { Text("Remove") }
++            },
++            dismissButton = { TextButton(onClick = { pendingRemoval = null }) { Text("Cancel") } },
++        )
++    }
++}
++
++@Composable
++private fun PlaylistSongSortHeader(
++    sort: PlaylistSongSort,
++    descending: Boolean,
++    onSort: (PlaylistSongSort) -> Unit,
++    onToggleDirection: () -> Unit,
++) {
++    var open by remember { mutableStateOf(false) }
++    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp)) {
++        Box {
++            AssistChip(
++                onClick = { open = true },
++                shape = RoundedCornerShape(50),
++                label = { Text(sort.label + if (sort == PlaylistSongSort.Custom) "" else if (descending) "  ↓" else "  ↑", maxLines = 1) },
++                colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
++                border = null,
++            )
++            DropdownMenu(
++                expanded = open,
++                onDismissRequest = { open = false },
++                shape = RoundedCornerShape(24.dp),
++                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
++                tonalElevation = 6.dp,
++                shadowElevation = 12.dp,
++            ) {
++                Text("Sort by", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
++                PlaylistSongSort.entries.forEach { option ->
++                    val selected = option == sort
++                    DropdownMenuItem(
++                        text = {
++                            Text(
++                                option.label + if (selected && option != PlaylistSongSort.Custom) {
++                                    if (descending) "  ↓" else "  ↑"
++                                } else "",
++                                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
++                            )
++                        },
++                        onClick = { onSort(option); open = false },
++                        modifier = Modifier
++                            .padding(horizontal = 8.dp, vertical = 1.dp)
++                            .clip(RoundedCornerShape(16.dp))
++                            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
++                    )
++                }
++            }
++        }
++        if (sort != PlaylistSongSort.Custom) {
++            TextButton(onClick = onToggleDirection) { Text(if (descending) "↓" else "↑") }
++        }
++    }
++}
++
++/** Artwork, facts and primary actions shared by every kind of playlist header. */
++@Composable
++internal fun PlaylistDetailHeader(
++    title: String,
++    songs: List<StoredSong>,
++    downloadedIds: Set<String>,
++    cloud: Boolean,
++    onPlay: () -> Unit,
++    onShuffle: () -> Unit,
++    art: @Composable (Dp) -> Unit,
++    actions: @Composable () -> Unit,
++) {
++    val facts = LocalSongFacts.current
++    val knownDurations = songs.mapNotNull { facts[it.id]?.durationMs?.takeIf { duration -> duration > 0L } }
++    val downloaded = songs.count { it.id in downloadedIds }
++    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
++        art(132.dp)
++        Spacer(Modifier.width(16.dp))
++        Column(modifier = Modifier.weight(1f)) {
++            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
++            Text(
++                buildList {
++                    add("${songs.size} ${if (songs.size == 1) "song" else "songs"}")
++                    if (knownDurations.isNotEmpty()) {
++                        val prefix = if (knownDurations.size < songs.size) "about " else ""
++                        add(prefix + formatClock(knownDurations.sum()))
++                    }
++                    if (downloaded > 0) add("$downloaded downloaded")
++                    if (cloud) add("YouTube Music")
++                }.joinToString(" · "),
++                style = MaterialTheme.typography.bodyMedium,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++            )
++            Spacer(Modifier.height(10.dp))
++            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                Button(onClick = onPlay, enabled = songs.isNotEmpty(), modifier = Modifier.weight(1f)) {
++                    Icon(OuterTuneIcons.play, contentDescription = null, modifier = Modifier.size(18.dp))
++                    Spacer(Modifier.width(6.dp))
++                    Text("Play")
++                }
++                OutlinedButton(onClick = onShuffle, enabled = songs.isNotEmpty(), modifier = Modifier.weight(1f)) {
++                    Icon(OuterTuneIcons.shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
++                    Spacer(Modifier.width(6.dp))
++                    Text("Shuffle")
++                }
++            }
++            Row(verticalAlignment = Alignment.CenterVertically) { actions() }
++        }
++    }
++}
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
+index dd84cf2..acd82bf 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
+@@ -46,6 +46,7 @@ import androidx.compose.material3.OutlinedTextField
+ import androidx.compose.material3.Text
+ import androidx.compose.material3.TextButton
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.produceState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+@@ -90,6 +91,8 @@ fun PlaylistsPane(
+     onDownloadAll: ((String, List<StoredSong>) -> Unit)? = null,
+     downloadedIds: Set<String> = emptySet(),
+     downloadingTitle: String? = null,
++    /** Reads one playlist's songs for its cover; kept narrow so this pane does not own the library. */
++    songsForPlaylist: (String) -> List<StoredSong> = { emptyList() },
+     /** The phone's two automatic playlists, kept by the app rather than made: liked and downloaded. */
+     liked: List<StoredSong> = emptyList(),
+     downloaded: List<StoredSong> = emptyList(),
+@@ -116,8 +119,6 @@ fun PlaylistsPane(
+ ) {
+     var naming by remember { mutableStateOf<NameRequest?>(null) }
+     // Carrying a playlist to a new place in the list - see the drag handle on its row.
+-    // A song waiting on "remove from this playlist?" - a ✕ sits right beside the row's play target.
+-    var confirmRemove by remember { mutableStateOf<Pair<StoredPlaylist, StoredSong>?>(null) }
+     var draggingAt by remember { mutableStateOf(-1) }
+     var dragOffset by remember { mutableStateOf(0f) }
+     var rowPx by remember { mutableStateOf(0f) }
+@@ -146,36 +147,22 @@ fun PlaylistsPane(
+         )
+     }
+ 
+-    confirmRemove?.let { (playlist, song) ->
+-        AlertDialog(
+-            onDismissRequest = { confirmRemove = null },
+-            title = { Text("Remove song?") },
+-            text = { Text("Remove \"${song.title}\" from \"${playlist.name}\"?") },
+-            confirmButton = {
+-                TextButton(onClick = { onRemoveSong(playlist, song); confirmRemove = null }) { Text("OK") }
+-            },
+-            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text("Cancel") } },
+-        )
+-    }
+-
+     auto?.let { which ->
+         val title = if (which == "liked") "Liked songs" else "Downloaded songs"
+         val songs = if (which == "liked") liked else downloaded
+         Column(modifier = Modifier.fillMaxSize()) {
+-            Row(
+-                verticalAlignment = Alignment.CenterVertically,
+-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
++            TextButton(onClick = { auto = null }, modifier = Modifier.padding(top = 8.dp)) { Text("← Playlists") }
++            PlaylistDetailHeader(
++                title = title,
++                songs = songs,
++                downloadedIds = downloadedIds,
++                cloud = false,
++                onPlay = { onPlay(songs, 0, title) },
++                onShuffle = { onPlay(songs.shuffled(), 0, title) },
++                art = { size -> IconTile(if (which == "liked") OuterTuneIcons.favorite else OuterTuneIcons.cloudDownload, size) },
+             ) {
+-                TextButton(onClick = { auto = null }) { Text("← Playlists") }
+-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+-                if (songs.isNotEmpty()) {
+-                    TextButton(onClick = { onPlay(songs, 0, title) }) { Text("Play") }
+-                    TextButton(onClick = { onPlay(songs.shuffled(), 0, title) }) { Text("Shuffle") }
+-                }
+                 // Liked songs downloads as any playlist does. Downloaded songs does not: every song
+-                // in it is downloaded already, so the button could only ever read "Downloaded" -
+-                // and pressing that removes them all, which is not a thing to leave one click from
+-                // the list of what is kept. A single song's download can still go from its own menu.
++                // in it is downloaded already, so the button could only ever read "Downloaded".
+                 if (which == "liked" && onDownloadAll != null) {
+                     DownloadAllButton(
+                         songIds = songs.map { it.id },
+@@ -184,28 +171,17 @@ fun PlaylistsPane(
+                         onDownload = { onDownloadAll(title, songs) },
+                     )
+                 }
+-                // The playlist ⋮, less what makes no sense for a list the app keeps itself: it
+-                // cannot be renamed, deleted or shared - see autoMenuFor. Not shown for an empty
+-                // list, where every entry it has would be left out and it would open on nothing.
+                 if (songs.isNotEmpty()) PlaylistMenuButton(autoMenuFor(which, songs))
+             }
+-            if (songs.isEmpty()) {
+-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+-                    Text(
+-                        if (which == "liked") "No liked songs yet." else "Nothing downloaded yet.",
+-                        style = MaterialTheme.typography.bodyMedium,
+-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                    )
+-                }
+-            } else {
+-                LazyColumn {
+-                    // A playlist can hold a song twice - see uniqueKeys.
+-                    val songsKeys = uniqueKeys(songs) { it.id }
+-                    itemsIndexed(songs, key = { i, _ -> songsKeys[i] }) { index, song ->
+-                        StoredSongRow(song, playing = song.id == currentId) { onPlay(songs, index, title) }
+-                    }
+-                }
+-            }
++            PlaylistSongBrowser(
++                resetKey = which,
++                title = title,
++                songs = songs,
++                currentId = currentId,
++                sourceNewestFirst = true,
++                onPlay = onPlay,
++                menuFor = { autoMenuFor(which, it) },
++            )
+         }
+         return
+     }
+@@ -253,6 +229,7 @@ fun PlaylistsPane(
+             if (grid) {
+                 PlaylistGrid(
+                     playlists = playlists,
++                    songsForPlaylist = songsForPlaylist,
+                     saved = saved,
+                     liked = liked,
+                     downloaded = downloaded,
+@@ -347,7 +324,7 @@ fun PlaylistsPane(
+                     ) {
+                         // On a tile like every other row here, so the names line up.
+                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(10.dp)) {
+-                            IconTile(OuterTuneIcons.queueMusic, size = 40.dp)
++                            PlaylistCover(playlist, songsForPlaylist, 40.dp)
+                             Spacer(modifier = Modifier.width(12.dp))
+                             Column(modifier = Modifier.weight(1f)) {
+                                 Text(
+@@ -411,32 +388,18 @@ fun PlaylistsPane(
+     }
+ 
+     Column(modifier = Modifier.fillMaxSize()) {
+-        Row(
+-            verticalAlignment = Alignment.CenterVertically,
+-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
++        TextButton(onClick = { onSelect(null) }, modifier = Modifier.padding(top = 8.dp)) { Text("← Playlists") }
++        PlaylistDetailHeader(
++            title = selected.name,
++            songs = songsInSelected,
++            downloadedIds = downloadedIds,
++            cloud = selected.remoteId != null,
++            onPlay = { onPlay(songsInSelected, 0, null) },
++            onShuffle = { onPlay(songsInSelected.shuffled(), 0, null) },
++            art = { size ->
++                Artwork(songsInSelected.firstOrNull()?.thumbnail, size = size, cornerRadius = size * 0.075f)
++            },
+         ) {
+-            TextButton(onClick = { onSelect(null) }) { Text("← Playlists") }
+-            Text(
+-                selected.name,
+-                style = MaterialTheme.typography.titleSmall,
+-                fontWeight = FontWeight.Bold,
+-                maxLines = 1,
+-                overflow = TextOverflow.Ellipsis,
+-                modifier = Modifier.weight(1f),
+-            )
+-            if (songsInSelected.isNotEmpty()) {
+-                TextButton(onClick = { onPlay(songsInSelected, 0, null) }) {
+-                    Icon(OuterTuneIcons.play, contentDescription = null, modifier = Modifier.size(18.dp))
+-                    Spacer(modifier = Modifier.width(6.dp))
+-                    Text("Play")
+-                }
+-                TextButton(onClick = { onPlay(songsInSelected.shuffled(), 0, null) }) {
+-                    Icon(OuterTuneIcons.shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
+-                    Spacer(modifier = Modifier.width(6.dp))
+-                    Text("Shuffle")
+-                }
+-            }
+             if (onDownloadAll != null) {
+                 DownloadAllButton(
+                     songIds = songsInSelected.map { it.id },
+@@ -445,9 +408,7 @@ fun PlaylistsPane(
+                     onDownload = { onDownloadAll(selected.name, songsInSelected) },
+                 )
+             }
+-            // The phone's lock: unlocked, every row has a handle to drag it by; locked, none does.
+             TextButton(onClick = onToggleLock) { Text(if (editLocked) "Unlock" else "Lock") }
+-            // Everything else the phone's playlist menu has, behind a ⋮ as it is there.
+             PlaylistMenuButton(
+                 menuFor(selected, songsInSelected).copy(
+                     rename = { naming = NameRequest(selected) },
+@@ -456,111 +417,19 @@ fun PlaylistsPane(
+                 )
+             )
+         }
+-
+-        if (songsInSelected.isEmpty()) {
+-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+-                Text(
+-                    "Nothing here yet. Use a song's ⋮ menu > Add to playlist.",
+-                    style = MaterialTheme.typography.bodyMedium,
+-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                )
+-            }
+-            return@Column
+-        }
+-
+-        // Which row is being dragged, and how far it has travelled since it last stepped. Held by
+-        // the list rather than by a row, so a row can hand the drag on to its neighbour as it
+-        // passes - the gesture belongs to the list, not to whichever composable began it.
+-        var dragging by remember(selected.id) { mutableStateOf(-1) }
+-        var dragOffset by remember(selected.id) { mutableStateOf(0f) }
+-        val rowHeightPx = with(LocalDensity.current) { PLAYLIST_ROW_HEIGHT.toPx() }
+-
+-        LazyColumn {
+-            // Keyed by song id so a composable follows its song across a reorder. Keyed by index
+-            // instead, every row would be told it now holds different content the moment anything
+-            // moved, and the drag in progress would be cancelled by its own first step.
+-            // A playlist can hold a song twice - see uniqueKeys.
+-            val songsInSelectedKeys = uniqueKeys(songsInSelected) { it.id }
+-            itemsIndexed(songsInSelected, key = { i, _ -> songsInSelectedKeys[i] }) { index, song ->
+-                // Read when a drag starts: the handle's gesture is keyed by the song and outlives
+-                // reorders, so the index it was created with goes stale - see the queue's handle.
+-                val currentIndex by rememberUpdatedState(index)
+-                val held = index == dragging
+-                Row(
+-                    verticalAlignment = Alignment.CenterVertically,
+-                    modifier = Modifier
+-                        .fillMaxWidth()
+-                        .height(PLAYLIST_ROW_HEIGHT)
+-                        // Above every other row while held - drawn in list order, the rows after it covered it.
+-                        .zIndex(if (held) 1f else 0f)
+-                        // Lifted while held, so the row under the pointer is visibly the one being
+-                        // moved rather than one of several that shifted around it.
+-                        .graphicsLayer {
+-                            translationY = if (held) dragOffset else 0f
+-                            shadowElevation = if (held) 12f else 0f
+-                            alpha = if (held) 0.92f else 1f
+-                        }
+-                        .background(
+-                            if (held) {
+-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+-                            } else {
+-                                Color.Transparent
+-                            }
+-                        ),
+-                ) {
+-                    Box(modifier = Modifier.weight(1f)) {
+-                        StoredSongRow(song, playing = song.id == currentId) {
+-                            onPlay(songsInSelected, index, null)
+-                        }
+-                    }
+-                    TextButton(onClick = { confirmRemove = selected to song }) { Text("✕") }
+-
+-                    if (!editLocked) {
+-                        // A handle rather than the whole row, for the same reason the queue uses one:
+-                        // the row is already a click target for playing the song, and a list where
+-                        // pressing anything might mean "drag" is a list that cannot be scrolled with
+-                        // confidence.
+-                        Icon(
+-                            OuterTuneIcons.dragHandle,
+-                            contentDescription = "Reorder",
+-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+-                            modifier = Modifier
+-                                .padding(end = 8.dp)
+-                                .size(22.dp)
+-                                .pointerHoverIcon(PointerIcon.Hand)
+-                                .pointerInput(song.id) {
+-                                    detectDragGestures(
+-                                        onDragStart = {
+-                                            dragging = currentIndex
+-                                            dragOffset = 0f
+-                                        },
+-                                        onDragEnd = { dragging = -1; dragOffset = 0f },
+-                                        onDragCancel = { dragging = -1; dragOffset = 0f },
+-                                    ) { change, amount ->
+-                                        change.consume()
+-                                        dragOffset += amount.y
+-                                        // Stepped a whole row at a time rather than continuously, so
+-                                        // the list settles between moves instead of thrashing while the
+-                                        // pointer crosses a boundary.
+-                                        val steps = (dragOffset / rowHeightPx).toInt()
+-                                        if (steps != 0 && dragging >= 0) {
+-                                            val target = (dragging + steps)
+-                                                .coerceIn(0, songsInSelected.lastIndex)
+-                                            if (target != dragging) {
+-                                                onMoveSong(selected, dragging, target)
+-                                                dragging = target
+-                                            }
+-                                            // Whatever the step consumed is taken off, so the remainder
+-                                            // still counts towards the next one.
+-                                            dragOffset -= steps * rowHeightPx
+-                                        }
+-                                    }
+-                                },
+-                        )
+-                    }
+-                }
+-            }
+-        }
++        PlaylistSongBrowser(
++            resetKey = selected.id,
++            title = selected.name,
++            songs = songsInSelected,
++            currentId = currentId,
++            sourceNewestFirst = false,
++            onPlay = onPlay,
++            menuFor = { menuFor(selected, it) },
++            allowReorder = true,
++            editLocked = editLocked,
++            onMoveSong = { from, to -> onMoveSong(selected, from, to) },
++            onRemoveSong = { onRemoveSong(selected, it) },
++        )
+     }
+ }
+ 
+@@ -797,6 +666,25 @@ private fun AddToPlaylistRow(
+     }
+ }
+ 
++/** A local playlist's first song cover, read off the UI thread; an icon only when it has no songs. */
++@Composable
++private fun PlaylistCover(
++    playlist: StoredPlaylist,
++    songsForPlaylist: (String) -> List<StoredSong>,
++    size: androidx.compose.ui.unit.Dp,
++) {
++    val cover by produceState<String?>(null, playlist.id, playlist.songCount) {
++        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
++            songsForPlaylist(playlist.id).firstOrNull()?.thumbnail
++        }
++    }
++    if (cover.isNullOrBlank()) {
++        IconTile(OuterTuneIcons.queueMusic, size)
++    } else {
++        Artwork(cover, size = size, cornerRadius = size * 0.15f)
++    }
++}
++
+ /** An automatic playlist in the list: its icon in a tile where a cover would be, as on the phone. */
+ @Composable
+ private fun AutoPlaylistRow(title: String, count: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+@@ -837,6 +725,7 @@ private fun IconTile(icon: androidx.compose.ui.graphics.vector.ImageVector, size
+ @Composable
+ private fun PlaylistGrid(
+     playlists: List<StoredPlaylist>,
++    songsForPlaylist: (String) -> List<StoredSong>,
+     saved: List<PlaylistItem>,
+     liked: List<StoredSong>,
+     downloaded: List<StoredSong>,
+@@ -879,7 +768,7 @@ private fun PlaylistGrid(
+         }
+         items(playlists.size) { i ->
+             val playlist = playlists[i]
+-            tile(playlist.name, count(playlist.songCount), { onSelect(playlist) }) { IconTile(OuterTuneIcons.queueMusic, it) }
++            tile(playlist.name, count(playlist.songCount), { onSelect(playlist) }) { PlaylistCover(playlist, songsForPlaylist, it) }
+         }
+     }
+ }
+@@ -928,7 +817,7 @@ private fun PlaylistSortHeader(
+             androidx.compose.material3.AssistChip(
+                 onClick = { open = true },
+                 shape = RoundedCornerShape(50),
+-                label = { Text(sort.label, maxLines = 1) },
++                label = { Text(sort.label + if (sort == PlaylistSort.Custom) "" else if (descending) "  ↓" else "  ↑", maxLines = 1) },
+                 colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
+                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                 ),
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
+index 6a4da3b..3d94bce 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
+@@ -114,14 +114,6 @@ fun SoulseekPane(
+         var showDownloads by remember { mutableStateOf(false) }
+         val queued by SoulseekDownloads.entries.collectAsState()
+         val busy = queued.count { it.state is SoulseekTransfer.Running || it.state is SoulseekTransfer.Waiting || it.state is SoulseekTransfer.Queued }
+-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+-            FilterChip(selected = !showDownloads, onClick = { showDownloads = false }, label = { Text("Search") })
+-            FilterChip(
+-                selected = showDownloads,
+-                onClick = { showDownloads = true },
+-                label = { Text(if (busy > 0) "Downloads ($busy)" else "Downloads") },
+-            )
+-        }
+         if (showDownloads) {
+             SoulseekDownloadsPane(modifier = Modifier.weight(1f), settings = settings)
+             return@Column
+@@ -156,29 +148,42 @@ fun SoulseekPane(
+         }
+         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+         if (hasLogin && state !is SoulseekState.Unavailable) {
+-            val sideA = rememberLazyListState()
+-            // Songs / Albums / Artists, with the sort button at the end of the same line.
+-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+-                LazyRow(state = sideA, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f).sideScroll(sideA)) {
+-                    items(SoulseekKind.entries) {
+-                        FilterChip(selected = kind == it, onClick = { kind = it }, label = { Text(it.label) })
+-                    }
++            val filterRow = rememberLazyListState()
++            // Every filter class shares one scrollable line: page | result type | quality | sort.
++            LazyRow(
++                state = filterRow,
++                horizontalArrangement = Arrangement.spacedBy(8.dp),
++                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
++                modifier = Modifier.sideScroll(filterRow),
++            ) {
++                item { FilterChip(selected = !showDownloads, onClick = { showDownloads = false }, label = { Text("Search") }) }
++                item {
++                    FilterChip(
++                        selected = showDownloads,
++                        onClick = { showDownloads = true },
++                        label = { Text(if (busy > 0) "Downloads ($busy)" else "Downloads") },
++                    )
+                 }
+-                if (kind == SoulseekKind.Songs && songs.isNotEmpty()) {
+-                    SortMenu(sort, flipped) { picked ->
+-                        // The same one again turns it around; a different one starts best first.
+-                        if (picked == sort) flipped = !flipped else {
+-                            sort = picked
+-                            flipped = false
+-                        }
+-                    }
++                item { SoulseekFilterSeparator() }
++                items(SoulseekKind.entries) {
++                    FilterChip(selected = kind == it, onClick = { kind = it }, label = { Text(it.label) })
+                 }
+-            }
+-            val sideB = rememberLazyListState()
+-            LazyRow(state = sideB, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.sideScroll(sideB)) {
++                item { SoulseekFilterSeparator() }
+                 items(SoulseekQuality.entries) {
+                     FilterChip(selected = quality == it, onClick = { quality = it }, label = { Text(it.label) })
+                 }
++                if (kind == SoulseekKind.Songs && songs.isNotEmpty()) {
++                    item { SoulseekFilterSeparator() }
++                    item {
++                        SortMenu(sort, flipped) { picked ->
++                            // The same one again turns it around; a different one starts best first.
++                            if (picked == sort) flipped = !flipped else {
++                                sort = picked
++                                flipped = false
++                            }
++                        }
++                    }
++                }
+             }
+             val shownCount = when (kind) {
+                 SoulseekKind.Songs -> songs.size
+@@ -255,6 +260,11 @@ fun SoulseekPane(
+     }
+ }
+ 
++@Composable
++private fun SoulseekFilterSeparator() {
++    Text("|", color = MaterialTheme.colorScheme.outlineVariant, style = MaterialTheme.typography.titleMedium)
++}
++
+ /** The sort button: a rounded pill showing the sort and its direction, opening a rounded panel of sorts. */
+ @Composable
+ private fun SortMenu(sort: SoulseekSort, flipped: Boolean, onSort: (SoulseekSort) -> Unit) {
+-- 
+2.53.0
+
