@@ -1,131 +1,98 @@
-# Desktop vs Android — what is here, what is not, and what the plan is
+# OuterTune for Windows vs Android
 
-Written by walking `app/src/main/java/com/dd3boh/outertune/ui/` screen by screen against
-`desktop/src/main/kotlin/`. The point is not to claim the desktop should have everything the phone
-has — some of it genuinely does not belong here — but to make sure nothing is missing by accident.
+This document describes the current desktop build, not an ideal or a promised feature list. It was
+last updated after the playlist, Local Files, Soulseek, and full-history work.
 
-Status column: **done**, **partial**, **planned** (a real intent with a known shape), or **not
-planned** (deliberately, with a reason).
+The desktop uses Android's information hierarchy and interaction ideas, but it is not a pixel-for-
+pixel port. The navigation rail, global search, side queue, right-click menus, resizable window,
+keyboard shortcuts, and system tray are deliberately desktop-specific.
 
----
+Status meanings: **done** means the feature is usable; **partial** means useful functionality exists
+but a notable Android capability or consistency pass remains; **planned** means no implementation
+is currently offered.
 
-## The player
-
-| Feature | Status | Notes |
-|---|---|---|
-| Full-window player, cover + controls | done | Matches `LandscapePlayer`'s arrangement |
-| Cover-derived background | done | Gradient rather than Android's `RuntimeShader`, which is not portable |
-| Transport: play/pause/next/prev/shuffle/repeat | done | Weighted layout copied from `controlsBlock` |
-| Seek bar with times | done | |
-| Action row (like, equaliser, overflow) | done | In the title row, as `infoBlock` does it |
-| Play/pause shape change | done | Rounded square playing, circle paused |
-| Seek ±5s buttons | done | Off by default, as on Android |
-| Clickable artist credits | done | Every credit; underline marks ones with a real channel |
-| Queue sheet | done | Two states, full-window when open |
-| Queue reordering | done | Drag by a handle, stepped a row at a time; `QueueEdit` does the arithmetic in play-order positions. The Android queue is a `QueueBoard` with multi-queue support; desktop has one flat queue and multi-queue is not planned |
-| Swipe-to-skip on the cover | not planned | A pointer has buttons; there is nothing to swipe with |
-| Sleep timer | done | Deadline or end-of-song, polled once a second |
-| Lyrics | done | BetterLyrics word timings, falling back to LRCLIB/KuGou lines; offset control, click-to-swap with the cover |
-| Player layout editor | not planned | The phone's free-placement editor exists because phone screens vary wildly; a resizable window is a different problem |
-| Visualiser | partial | Bars exist and are wired but switched off — they read as noise between the credits and the seek bar. Returns as a setting |
-| "Elaborate" GPU visualiser | **planned** | Asked for, deferred deliberately until the rest settles |
-
-## Audio
+## Player and audio
 
 | Feature | Status | Notes |
 |---|---|---|
-| Equaliser, 12 bands | done | Same band centres as the phone, so gains mean the same thing |
-| Shelf filters | done | Needed for AutoEQ; the phone has them too |
-| Response graph | done | Desktop-only — there is room for it here |
-| Presets | done | 16, against the phone's smaller set |
-| Saved custom profiles | done | Every preset name doubles as a profile: save writes an override, "revert to default" removes it, and a typed name makes a new one. Stored as bands rather than as twelve gains, so an AutoEQ correction survives with its own frequencies, Qs and shelves |
-| AutoEQ | done | Same parser as the phone |
-| Compressor | done | Full five controls plus a gain-reduction meter the phone does not have. Persisted beside the equaliser, though deliberately *not* folded into a profile as the phone does - here it is its own section, and a tone chip silently changing compression would be a surprise |
-| Tempo / pitch | done | WSOLA; the phone uses ExoPlayer's own. Deliberately not persisted - these are adjustments to the thing playing now, and restoring 0.8x on launch would read as a broken player |
-| Bass/treble/balance tone knobs | done | Bass and treble are a reading of the bands already there - the average at or below 250Hz and at or above 4kHz - so the dials and the sliders cannot contradict each other. Balance is the phone's own attenuate-the-far-side law, applied after the visualiser's measurement point so a pan does not read as the music getting quieter |
-| Gapless / crossfade | partial | The next track is fetched while the current one plays, which removes the several seconds of download that was most of the gap. Not sample-accurate gapless: the line is still reopened per track and AAC's encoder delay/padding are not trimmed, so a continuous album still has a short seam. Crossfade is not started |
-| Audio normalisation | done | Audio volume level normalisation in the form of ReplayGain |
-| Local file playback | done | capable of playing multiple file types, including lossless FLAC and MP3, as well as others |
+| Full-window and mini players | done | Cover, controls, seek, volume, lyrics, queue, like, equaliser, and overflow actions |
+| Transport and queue | done | Play/pause, next/previous, shuffle, repeat, reorder, saved queues, and queue duration |
+| Previous-button behaviour | done | Restarts the current song after 3 seconds, or when there is no earlier song |
+| Artist and album navigation | done | Credits with real channel/album links open the corresponding page |
+| Sleep timer | done | Deadline or end-of-song, including fade-out |
+| Lyrics | done | Multiple providers, word/line timing, translation, romanisation, offsets, editing, and click-to-seek |
+| Equaliser and response graph | done | Per-band gain, frequency, Q and filter type, plus presets and saved custom profiles |
+| AutoEQ | done | Uses the same profile format and matching approach as Android |
+| Compressor, bass, treble, balance | done | Persisted independently of equaliser profiles |
+| Tempo and pitch | done | Desktop time stretching, including tempo-correct crossfade timing |
+| ReplayGain | done | Track/album gain and peak tags where available; cuts and boosts are applied |
+| True PCM crossfade | done | Overlap with equal-power mixing, format handling, short-track limits, and preserved outgoing tails |
+| Sample-accurate gapless playback | partial | Prefetch and crossfade hide most boundaries, but AAC encoder delay/padding are not trimmed |
+| Visualisers | done | Spectrum bars, animated seek styles, and Ferrofluid; Battery Saver reduces this work |
+| Local audio formats | done | MP3, FLAC, Ogg/Vorbis, AAC/M4A, WAV, AIFF and other registered Java Sound decoders |
+| Windows media controls | done | Media keys and System Media Transport Controls with coalesced metadata updates |
 
-## Library and browsing
+## Library, playlists, and history
 
 | Feature | Status | Notes |
 |---|---|---|
-| Search (YouTube) | done | |
-| Liked songs | done | |
-| Recently played | done | |
-| Playlists (create/rename/delete/reorder/add/remove) | done | Local, plus the account's own saved YouTube playlists loaded alongside the home feed. Reordering is drag-by-handle, as the queue is |
-| Artist page | partial | Library songs plus remote songs. No albums tab, no "see all" |
-| Album page | done | Opens from search, home, and the overflow menu |
-| Home feed | done | Loads signed-in or signed-out; reloads on account change and on retry |
-| Explore / mood and genres | planned | Follows the home feed; same API surface |
-| History | **planned** | The database already records plays; this is mostly a screen |
-| Stats | done | Full stats page with options to toggle between time listened and times played, as well as top songs, artists and albums, and fully compatible Firebase database sync with Android |
-| Library albums / artists screens | done | Artist and album screens in place, with added artist descriptions |
-| Local files and folders | done | Fully functional and on the same level as Android |
-| Auto playlists (liked, downloaded, etc.) | done | Automatically created liked and downloaded playlists, as well as YouTube Music's own |
-| Online playlists | done | The account's saved playlists load and play; a local playlist is still local-only |
-| Backup import (from the phone) | done | Merges the phone's zip into this library - songs, likes, playlists. Safe to re-run |
-| Downloads | done | A download manager, a cache directory under the library, and a "downloaded" state the player consults before the network |
-| Song / album / playlist context menus | partial | The player has one; list rows do not |
-| Multi-select | planned | |
-| Sync with a YouTube account | done | Feeds the home feed, saved playlists, and library-song lookups |
-| Discord rich presence | done | `:kizzy` ported as-is - same gateway client the phone uses, no Android dependency in it to route around |
-| Recognition (identify a song) | not planned | Needs a microphone pipeline and a matching service |
+| YouTube and library search | done | Global search with source selection, suggestions, and recent-query history |
+| Full play history | done | Every individual play, including repeats, paged from `play_event` with dates and times |
+| History entry points | done | Home → Keep listening → History, and Settings → Privacy and history → View saved history |
+| Privacy controls | done | Listening/search history switches and clear actions |
+| Playlist overview | done | List/grid, real covers, custom order, date/name/count sorting with direction, and drag reordering |
+| Playlist detail header | done | Artwork, song count, total known duration, download count, cloud status, Play and Shuffle |
+| Songs inside playlists | done | Title/artist search, custom/name/artist/date-added sorting with direction, and drag reordering |
+| Playlist multi-select | done | Select all, Play, Shuffle, playlist menu actions, and confirmed removal |
+| Automatic playlists | done | Liked and Downloaded use the same search, sort, selection, and song presentation as local playlists |
+| Cloud playlists | done | Create, rename, add/remove, reorder, and account mirroring where credentials permit |
+| Online playlists | done | Continuations are loaded and duplicate song entries are preserved |
+| Local Files | done | A dedicated flat list containing only songs found in configured scan folders; no YTM downloads or source tabs |
+| Local-file refresh | done | Scrolling upward while already at the top rescans configured folders; no manual Refresh button |
+| Local-file ordering | done | Title/artist/default/custom ordering with lock and drag handles |
+| Library-wide multi-select | partial | Playlist multi-select is done; a general selection mode across every library view is not |
+| Stats | done | Listening time/play counts, top songs and artists, and supported history synchronisation |
+| Backup import and restore | done | Phone backups can be merged into the desktop library |
+| Downloads and stream cache | done | Separate persistent downloads and LRU stream caching, with local/offline playback |
 
-## Settings
+## Online and integrations
 
-One scrolling page (`SettingsPane.kt`) rather than the phone's tree of sub-screens - see
-`HANDOVER.md` for why a desktop window earns that instead.
-
-Every row that exists today carries the same icon the phone shows next to it - `OuterTuneIcons` grew
-a "Settings rows" section for this, sourced from Google's published Material Symbols Outlined set
-(matching this file's existing family) rather than guessed at. The "Status" column below still says
-what it always said: an icon was added to what already exists, not a row invented to have somewhere
-to put an icon. Several rows the phone has - audio quality, crossfade, content language/country,
-sync mode and conflict resolution, proxy settings - have no desktop equivalent yet because the
-*feature* behind them doesn't exist here, and a settings row with nothing to control would be a lie
-rather than parity.
-
-| Android screen | Status | Notes |
+| Feature | Status | Notes |
 |---|---|---|
-| Appearance (theme, dynamic colour, dark mode) | done | Light/dark/system, dynamic colour from the cover, and the four background styles below |
-| Player settings | partial | Seek buttons and the visualiser toggle exist; most of the rest has no equivalent yet |
-| Lyrics settings | done | Word-by-word toggle, click-to-swap, offset dial, clear cache |
-| Equaliser settings | done | In the equaliser panel itself, not this screen - presets, AutoEQ, saved profiles still planned |
-| Library settings | partial | History toggle and the backup importer; no per-source controls yet |
-| Storage / cache | done | Download count, total size, delete-all |
-| Privacy | not planned | Nothing here collects anything to have a privacy screen about |
-| Backup and restore | partial | Importing a phone backup is done; nothing exports one yet |
-| Account sync | done | Feeds the home feed, saved playlists, and library-song lookups |
-| Listen Together | done | Same protocol as the phone, byte-for-byte - `Protocol` through `FollowerSession` are ported verbatim. `LanDiscovery` uses jmDNS instead of `NsdManager`; a phone and this build can host or follow each other directly |
-| Discord rich presence | done | Token paste, test connection, enable switch, and the logged-in account name |
-| Setup wizard | done | Installer executable with option to install for all users and update release |
+| Home feed and saved collections | done | Signed-in and signed-out loading, shelves, chips, and continuation loading |
+| Artist pages | partial | Songs and remote information exist; the complete Android album/navigation presentation is not identical |
+| Album pages | done | Tracks, playback, downloads, and context actions |
+| YouTube account sync | done | Library content, likes, saved playlists, and read/write behaviour where enabled |
+| Discord rich presence | done | Shared Kizzy gateway client, playback state, timestamps, and artwork URLs |
+| Listen Together | done | The Android protocol over desktop networking |
+| Soulseek | done | Login, search, downloads, sharing, queue persistence, resumable transfers, and UPnP |
+| Soulseek filter layout | done | Search/Downloads, Songs/Albums/Artists, quality, and sort share one scrollable row with `|` separators |
+| Song recognition | not planned | Requires a microphone and recognition-service pipeline that the desktop does not have |
 
----
+## Settings and desktop behaviour
 
-## What I would do next, in order
+| Feature | Status | Notes |
+|---|---|---|
+| Appearance and theme | done | Light/dark/system, dynamic colour, pure black, background styles, and liquid-glass controls |
+| Player customisation | done | Selectable buttons, mini-player behaviour, lyrics presentation, and layout editor |
+| Lyrics settings | done | Providers, translation, romanisation, offsets, and cache actions |
+| Library/content settings | done | History, song details, scan folders, local exclusions, and playlist options |
+| Storage settings | done | Downloads, stream-cache size/count, and clearing actions |
+| Search history | done | Recent queries under the search field, individual removal, and clear-all |
+| Privacy and history settings | done | Includes the full-history viewer |
+| Backup and restore | done | Available through the desktop backup settings |
+| Tray and minimised playback | done | Playback continues, memory is trimmed, and optional tray popup/widget remains available |
+| Rendering and resource controls | done | Hardware/software rendering choice, Battery Saver, and reduced background visual work |
+| Installer and updates | done | Windows installer, update checks, and optional beta filtering |
 
-The home feed, downloads, albums, lyrics, settings, Discord rich presence, and Listen Together are
-all done now. This is what is left.
+## Remaining differences worth keeping visible
 
-1. **True gapless** - prefetching removed the download from the track boundary, but the line is
-   still reopened per track and AAC delay/padding are not trimmed. Closing the rest means keeping
-   one line open across tracks of matching format and reading the encoder's own padding counts.
-3. **Library albums/artists browse screens**, **history**, **multi-select** - round out browsing.
-4. **The elaborate GPU visualiser** — deliberately last.
-
-## Two things worth flagging
-
-**The shared-module problem is getting worse.** `Biquad`, `Compressor` and now the AutoEQ parser are
-each written twice, once in `:app` and once in `:desktop`, agreeing by inspection. Three files is
-past the point where that is acceptable. (The *within*-module version of this is gone: reading and
-writing a PCM sample had been written twice inside `:desktop` alone, and `Balance` would have made
-three, so both now come from `Pcm`.) The fix is a pure-JVM module holding them with their current
-package names, so no import in `:app` changes. See `HANDOVER.md`.
-
-**The value-colour direction now agrees.** Both run yellow at the low end to blue at the high end.
-The phone was the odd one out and has been flipped: turning a control up makes the sound brighter
-and thinner, which is what blue reads as, and the response curve added to the phone's panel is read
-by height - so a boost being yellow on the graph and blue on the fader that caused it would have
-been the panel arguing with itself.
+1. **Gapless is not sample-accurate.** Crossfade and prefetch are implemented, but continuous albums
+   can still have a small codec seam.
+2. **Playlist multi-select does not imply library-wide multi-select.** Those are separate features.
+3. **Some Android pages are intentionally more compact or more consistent.** Desktop continues to
+   converge on Android's hierarchy without giving up its rail, side queue, and mouse/keyboard model.
+4. **Playback currently buffers complete streamed tracks.** This simplifies seeking and offline
+   resilience but uses more memory than a fully ranged/streaming decoder would.
+5. **Artist-page parity is less complete than playlist parity.** The remaining work is primarily
+   presentation and navigation rather than basic playback capability.
