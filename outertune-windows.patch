@@ -29942,3 +29942,204 @@ index 6a4da3b..3d94bce 100644
 -- 
 2.53.0
 
+From f72fc72e60b1fc0b7f86282a57ec73e4709ce58f Mon Sep 17 00:00:00 2001
+From: notK50BML <notK50BML@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 20:05:45 +0800
+Subject: [PATCH] Local Files: scanned songs only with scroll-to-refresh;
+ Settings opens full history
+
+---
+ .../dd3boh/outertune/desktop/HistoryPane.kt   |  2 +-
+ .../dd3boh/outertune/desktop/LibraryPane.kt   | 39 +++++++++++++++----
+ .../com/dd3boh/outertune/desktop/Main.kt      |  2 +
+ .../dd3boh/outertune/desktop/SettingsPane.kt  | 13 ++++++-
+ 4 files changed, 46 insertions(+), 10 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HistoryPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HistoryPane.kt
+index ec7250b..da4eb19 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HistoryPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/HistoryPane.kt
+@@ -81,7 +81,7 @@ fun HistoryPane(
+ 
+     Column(modifier = Modifier.fillMaxSize()) {
+         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+-            TextButton(onClick = onBack) { Text("← Home") }
++            TextButton(onClick = onBack) { Text("← Back") }
+             Text("History", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+             if (entries.isNotEmpty()) {
+                 Text("${entries.size}${if (hasMore) "+" else ""} plays", color = MaterialTheme.colorScheme.onSurfaceVariant)
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
+index 8038c68..e4a4acd 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
+@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.rememberLazyListState
+ import androidx.compose.foundation.lazy.grid.GridCells
+ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+ import androidx.compose.foundation.lazy.grid.items
+@@ -59,6 +60,8 @@ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.input.pointer.PointerIcon
+ import androidx.compose.ui.input.pointer.pointerHoverIcon
+ import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.input.pointer.PointerEventType
++import androidx.compose.ui.input.pointer.onPointerEvent
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+@@ -100,11 +103,14 @@ enum class SongSort(val label: String) {
+  * YouTube library; albums are those saved here and the account's saved albums. Signed out, artists
+  * still fill from what has been played here, and albums from what was saved here.
+  */
++@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+ @Composable
+ fun LibraryPane(
+     library: LibraryStore,
+     /** Shows only this view, without the view chips - for a rail tab that is one part of the library. */
+     fixedView: LibraryView? = null,
++    /** A dedicated flat local-files page: no account sources, downloaded songs or manual refresh. */
++    localOnly: Boolean = false,
+     initialSource: SongSource? = null,
+     sync: YouTubeSync,
+     signedIn: Boolean,
+@@ -151,12 +157,29 @@ fun LibraryPane(
+     LaunchedEffect(downloadedIds) { downloaded = withContext(Dispatchers.IO) { library.songs(downloadedIds) } }
+     var localArtists by remember { mutableStateOf<List<Pair<StoredArtist, Int>>>(emptyList()) }
+     LaunchedEffect(liked, recent, localTracks) { localArtists = withContext(Dispatchers.IO) { library.libraryArtists() } }
++    val songListState = rememberLazyListState()
++    val localScanning by LocalMusic.scanning.collectAsState()
++    var lastLocalRefresh by remember { mutableStateOf(0L) }
+ 
+-    Column(modifier = modifier.fillMaxSize()) {
++    Column(
++        modifier = modifier.fillMaxSize().onPointerEvent(PointerEventType.Scroll) { event ->
++            // Windows' pull-to-refresh: wheel or scroll upward while already at the top. The
++            // timestamp coalesces a wheel's repeated events into one scan, not a dozen of them.
++            if (localOnly && onRefreshLocal != null && !localScanning && !songListState.canScrollBackward &&
++                event.changes.any { it.scrollDelta.y > 0f }
++            ) {
++                val now = System.currentTimeMillis()
++                if (now - lastLocalRefresh > 1_500L) {
++                    lastLocalRefresh = now
++                    onRefreshLocal()
++                }
++            }
++        }
++    ) {
+         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+-            Text("Library", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
++            Text(if (localOnly) "Local Files" else "Library", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+             Spacer(Modifier.weight(1f))
+-            if (signedIn) {
++            if (signedIn && !localOnly) {
+                 status?.let {
+                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                     Spacer(Modifier.width(12.dp))
+@@ -214,8 +237,10 @@ fun LibraryPane(
+                 // stepping again against that snapshot reorders a list nobody is looking at.
+                 val currentShown by rememberUpdatedState(shown)
+                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+-                    SongSource.entries.filter { it != SongSource.YouTube || remoteSongs.isNotEmpty() || source == it }.forEach {
+-                        FilterChip(selected = source == it, onClick = { source = it }, label = { Text(it.label) })
++                    if (!localOnly) {
++                        SongSource.entries.filter { it != SongSource.YouTube || remoteSongs.isNotEmpty() || source == it }.forEach {
++                            FilterChip(selected = source == it, onClick = { source = it }, label = { Text(it.label) })
++                        }
+                     }
+                     Spacer(Modifier.weight(1f))
+                     // Always there on this computer's songs: outside Custom order it is a closed
+@@ -257,7 +282,7 @@ fun LibraryPane(
+                         Spacer(Modifier.width(8.dp))
+                         Text("Shuffle")
+                     }
+-                    if (source == SongSource.Local && onRefreshLocal != null) {
++                    if (!localOnly && source == SongSource.Local && onRefreshLocal != null) {
+                         val scanning by LocalMusic.scanning.collectAsState()
+                         OutlinedButton(onClick = onRefreshLocal, enabled = !scanning) {
+                             if (scanning) {
+@@ -307,7 +332,7 @@ fun LibraryPane(
+                     // Dragging is only offered unlocked, and with nothing typed in the search box -
+                     // a filtered list is a part of the order, and moving within a part has no clear meaning.
+                     val canDrag = custom && !orderLocked && filter.isBlank()
+-                    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
++                    LazyColumn(state = songListState, contentPadding = PaddingValues(bottom = 24.dp)) {
+                         itemsIndexed(shown, key = { _, it -> it.id }) { index, song ->
+                             if (!canDrag) {
+                                 StoredSongRow(song, playing = song.id == currentId) { onPlay(shown, index, source.label) }
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+index b3e4aea..ac94c29 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+@@ -2123,6 +2123,7 @@ internal fun App(
+                         lyricsToRefetch = { withContext(Dispatchers.IO) { lyricsRepository.fetchedCount() } },
+                         downloads = library.downloads,
+                         library = library,
++                        onViewHistory = { showHistory = true },
+                         // An imported equaliser is in the settings; the player reads them once.
+                         onProfileApplied = {
+                             settings.equalizerStore().applyTo(player.equalizer, player.compressor, player.balance)
+@@ -2379,6 +2380,7 @@ internal fun App(
+                             NavTab.Albums -> LibraryView.Albums
+                             else -> null
+                         },
++                        localOnly = tab == NavTab.LocalFiles,
+                         initialSource = if (tab == NavTab.LocalFiles) SongSource.Local else null,
+                         externalFilter = libraryFilter,
+                         library = library,
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
+index a35a9b8..d68f540 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
+@@ -216,6 +216,7 @@ internal val SETTING_ENTRIES = listOf(
+     SettingEntry("Cloud relay", SettingsCategory.Sync, "sync cloud firebase online relay plays"),
+     SettingEntry("Sync over WiFi", SettingsCategory.Sync, "sync wifi lan network local plays"),
+     SettingEntry("Count plays from YouTube Music history", SettingsCategory.Sync, "stats remote youtube music history other devices"),
++    SettingEntry("View saved history", SettingsCategory.Privacy, "history plays saved recent view"),
+     SettingEntry("Clear listening history", SettingsCategory.Privacy, "history delete stats reset"),
+     SettingEntry("Search history", SettingsCategory.Privacy, "search recent queries clear keep"),
+     SettingEntry("Use a proxy", SettingsCategory.Privacy, "proxy http socks network address"),
+@@ -292,6 +293,8 @@ fun SettingsPane(
+     lyricsToRefetch: suspend () -> Int = { 0 },
+     /** The account sync, for Account and sync's options. Null hides them. */
+     sync: YouTubeSync? = null,
++    /** Opens every saved play, not only the shortened Home shelf. */
++    onViewHistory: () -> Unit = {},
+ ) {
+     var category by remember { mutableStateOf(SettingsCategory.Appearance) }
+     var query by remember { mutableStateOf("") }
+@@ -417,7 +420,7 @@ fun SettingsPane(
+                 SettingsCategory.Sync -> CrossDeviceSyncSettings(settings, account)
+                 SettingsCategory.Storage -> DownloadSettings(downloads, onDownloadsChanged, library.streamCache, settings)
+                 SettingsCategory.Soulseek -> SoulseekSettings(settings)
+-                SettingsCategory.Privacy -> PrivacySettings(settings, library, account)
++                SettingsCategory.Privacy -> PrivacySettings(settings, library, account, onViewHistory)
+                 SettingsCategory.Backup -> BackupSettings(settings, library, libraryPath, onProfileApplied)
+                 SettingsCategory.System -> SystemSettings(settings)
+                 SettingsCategory.Keyboard -> Section("Shortcuts") { KeyboardSettings(settings) }
+@@ -2224,7 +2227,7 @@ private fun PlaySyncSection(settings: Settings, signedIn: Boolean) {
+ }
+ 
+ @Composable
+-private fun PrivacySettings(settings: Settings, library: LibraryStore, account: Account) {
++private fun PrivacySettings(settings: Settings, library: LibraryStore, account: Account, onViewHistory: () -> Unit) {
+     // Grouped the way the phone groups them: each kind of history owns its switch and its clear
+     // button, rather than the switches sitting in one place and the clearing in another. Pairing
+     // them is what makes "stop recording this, and get rid of what was recorded" one thought.
+@@ -2251,6 +2254,12 @@ private fun PrivacySettings(settings: Settings, library: LibraryStore, account:
+                 icon = OuterTuneIcons.cast,
+             )
+         }
++        SettingRow(
++            title = "View saved history",
++            subtitle = "Every saved play, including repeated listens.",
++            icon = OuterTuneIcons.history,
++            onClick = onViewHistory,
++        )
+         var clearingPlays by remember { mutableStateOf(false) }
+         SettingRow(
+             title = if (clearingPlays) "Click again to clear listening history" else "Clear listening history",
+-- 
+2.53.0
+
