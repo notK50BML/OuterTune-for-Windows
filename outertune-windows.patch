@@ -30143,3 +30143,126 @@ index a35a9b8..d68f540 100644
 -- 
 2.53.0
 
+From 72192273d296e083c7b3671738718048740b5ba7 Mon Sep 17 00:00:00 2001
+From: notK50BML <notK50BML@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 22:42:51 +0800
+Subject: [PATCH] Installer: avoid stale-window shutdown error; clarify beta
+ text and add password eye icons
+
+---
+ desktop/packaging/OuterTune.iss               | 18 ++++------
+ .../outertune/desktop/OuterTuneIcons.kt       | 34 +++++++++++++++++++
+ .../dd3boh/outertune/desktop/SettingsPane.kt  | 11 ++++--
+ 3 files changed, 50 insertions(+), 13 deletions(-)
+
+diff --git a/desktop/packaging/OuterTune.iss b/desktop/packaging/OuterTune.iss
+index 77c0acc..aa6a204 100644
+--- a/desktop/packaging/OuterTune.iss
++++ b/desktop/packaging/OuterTune.iss
+@@ -113,22 +113,18 @@ begin
+     Result := CompareText(GetSHA256OfFile(Target), Sha256) <> 0;
+ end;
+ 
+-{ Closes a running OuterTune before files are replaced: asked politely, then, if it is still there a
+-  few seconds later (it may only have gone to the tray), ended. Its library is SQLite with a
+-  write-ahead log, which a hard stop cannot corrupt. }
++{ Closes a running OuterTune before files are replaced. Do not use graceful taskkill here: its
++  WM_CLOSE broadcast can hit the tray popup after its window handle was destroyed, producing error
++  1400 while the process is still closing. A direct stop avoids that race; SQLite's write-ahead log
++  keeps the library safe, and settings are already persisted on their ordered writer. }
+ function PrepareToInstall(var NeedsRestart: Boolean): String;
+ var
+   ResultCode: Integer;
+ begin
+   Result := '';
+-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM OuterTune.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+-  { 128 means "not running": nothing more to do. }
+-  if ResultCode <> 128 then
+-  begin
+-    Sleep(3000);
+-    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM OuterTune.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+-    Sleep(1000);
+-  end;
++  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM OuterTune.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
++  { Give the process a moment to release the jar and runtime DLLs before replacing them. }
++  Sleep(1000);
+ end;
+ 
+ procedure InitializeWizard;
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/OuterTuneIcons.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/OuterTuneIcons.kt
+index 0cd69fd..caec90c 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/OuterTuneIcons.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/OuterTuneIcons.kt
+@@ -363,6 +363,40 @@ object OuterTuneIcons {
+         " 11.5 5.8 20.2 5.8-1.4-11.5-17.3-27.4-17.3-27.4s21.6 5.8 27.4 14.4c-2.9-13" +
+         "-17.3-40.4-17.3-40.4s31.7 7.2 47.6 23.1l64.9 64.9 37.5 69.2-25.9 5.8 11.5 28.8z"
+ 
++    /** Material's visibility eye, on its native 24x24 viewport; Icon supplies the tint. */
++    val visibility: ImageVector by lazy {
++        ImageVector.Builder(
++            defaultWidth = 24.dp,
++            defaultHeight = 24.dp,
++            viewportWidth = 24f,
++            viewportHeight = 24f,
++        ).apply {
++            addPath(PathParser().parsePathString(VISIBILITY_PATH).toNodes(), fill = SolidColor(Color.White))
++        }.build()
++    }
++
++    /** The same eye with a diagonal slash, shown while the password is visible. */
++    val visibilityOff: ImageVector by lazy {
++        ImageVector.Builder(
++            defaultWidth = 24.dp,
++            defaultHeight = 24.dp,
++            viewportWidth = 24f,
++            viewportHeight = 24f,
++        ).apply {
++            addPath(PathParser().parsePathString(VISIBILITY_PATH).toNodes(), fill = SolidColor(Color.White))
++            addPath(
++                PathParser().parsePathString("M3 3 L21 21").toNodes(),
++                stroke = SolidColor(Color.White),
++                strokeLineWidth = 2.2f,
++                strokeLineCap = StrokeCap.Round,
++            )
++        }.build()
++    }
++
++    private const val VISIBILITY_PATH =
++        "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5" +
++        "c-1.73-4.39-6-7.5-11-7.5zm0 12.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"
++
+     /** Every icon by name, so a test can check them all rather than the ones somebody remembered. */
+     internal val all: Map<String, ImageVector>
+         get() = mapOf(
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
+index d68f540..7ab9edc 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SettingsPane.kt
+@@ -2408,7 +2408,7 @@ private fun UpdaterSettings(settings: Settings) {
+         )
+         SettingSwitch(
+             title = "Skip beta releases",
+-            subtitle = "Don't offer releases tagged as betas, with a b after the version (v0.5b-Windows).",
++            subtitle = "Releases tagged with a \"b\" are skipped, so only stable releases are installed.",
+             checked = settings.updateSkipBetas,
+             onCheckedChange = {
+                 settings.updateSkipBetas = it
+@@ -2934,7 +2934,14 @@ private fun SoulseekSettings(settings: Settings) {
+                     onValueChange = { password = it },
+                     singleLine = true,
+                     visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+-                    trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") } },
++                    trailingIcon = {
++                        IconButton(onClick = { showPassword = !showPassword }) {
++                            Icon(
++                                if (showPassword) OuterTuneIcons.visibilityOff else OuterTuneIcons.visibility,
++                                contentDescription = if (showPassword) "Hide password" else "Show password",
++                            )
++                        }
++                    },
+                     textStyle = MaterialTheme.typography.bodyMedium,
+                     modifier = Modifier.width(260.dp).typingField(),
+                 )
+-- 
+2.53.0
+
