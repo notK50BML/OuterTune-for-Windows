@@ -30266,3 +30266,214 @@ index d68f540..7ab9edc 100644
 -- 
 2.53.0
 
+From 5cd968af8510e4a3632c8681f109fccaad2f588f Mon Sep 17 00:00:00 2001
+From: notK50BML <notK50BML@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 12:00:10 +0800
+Subject: [PATCH] Playback: share AAC buffers, prevent microstutter, default
+ crossfade to 3s
+
+---
+ .../dd3boh/outertune/desktop/DesktopPlayer.kt | 31 ++++++++--------
+ .../com/dd3boh/outertune/desktop/M4aReader.kt | 36 +++++++++----------
+ .../com/dd3boh/outertune/desktop/PcmSource.kt | 11 ++++--
+ .../com/dd3boh/outertune/desktop/Settings.kt  |  2 +-
+ 4 files changed, 43 insertions(+), 37 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+index 1483338..ad18e6b 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+@@ -128,7 +128,8 @@ const val VISUALIZER_BANDS = 28
+ /** Room for any block a decoder might return, well past the 1024 an AAC-LC frame carries. */
+ private const val MONO_BUFFER_SAMPLES = 8192
+ 
+-/** The output line buffer used when crossfade is on - see DesktopPlayer.openLine. */
++/** Output line buffers: enough headroom for ordinary decode/GC jitter and for crossfade start-up. */
++private const val DEFAULT_LINE_BUFFER_MS = 250
+ private const val CROSSFADE_LINE_BUFFER_MS = 400
+ 
+ class DesktopPlayer {
+@@ -1018,7 +1019,7 @@ class DesktopPlayer {
+             Thread(task, "LiveSegments").apply { isDaemon = true }
+         }
+         private var seq: Long
+-        private var samples: List<ByteArray>
++        private var samples: List<AacSample>
+         private var index = 0
+         private val decoder: Decoder
+         private val buffer = SampleBuffer()
+@@ -1056,7 +1057,7 @@ class DesktopPlayer {
+             prefetchNext()
+             var first = ByteArray(0)
+             while (first.isEmpty() && index < samples.size) {
+-                decoder.decodeFrame(samples[index++], buffer)
++                decoder.decodeFrame(samples[index++].read(), buffer)
+                 framesDecoded++
+                 first = buffer.data
+             }
+@@ -1099,7 +1100,7 @@ class DesktopPlayer {
+                 return it
+             }
+             while (index >= samples.size) if (!advance()) return null
+-            decoder.decodeFrame(samples[index++], buffer)
++            decoder.decodeFrame(samples[index++].read(), buffer)
+             framesDecoded++
+             return buffer.data
+         }
+@@ -1574,17 +1575,17 @@ class DesktopPlayer {
+     /**
+      * Opens and starts the output line for a track.
+      *
+-     * With crossfade on, the line is given a buffer of [CROSSFADE_LINE_BUFFER_MS]. When a track ends,
+-     * whatever is queued on its line keeps playing while the next track starts up; the more there
+-     * is, the more of that start-up it covers, and a gap is only what start-up takes beyond it. The
+-     * default buffer is a fraction of that. The price is that a volume or equaliser change is heard
+-     * that much later, so it is only done where the crossfade needs it.
++     * Every track gets a real buffer: the stock line could run dry during a GC pause or a slow
++     * decoder read, which was the local-file microstutter. Crossfade gets a little more so the
++     * outgoing line keeps sounding while the next track starts. The price is a fraction of a second
++     * of extra latency on volume/equaliser changes and the initial start, not more memory per song.
+      */
+     private fun openLine(format: AudioFormat): SourceDataLine {
+         fun fresh() = AudioSystem.getLine(DataLine.Info(SourceDataLine::class.java, format)) as SourceDataLine
+         val frameBytes = format.frameSize
+-        if (crossfadeMs > 0L && frameBytes > 0) {
+-            val bytes = (format.sampleRate * CROSSFADE_LINE_BUFFER_MS / 1000f).toInt() * frameBytes
++        if (frameBytes > 0) {
++            val bufferMs = if (crossfadeMs > 0L) CROSSFADE_LINE_BUFFER_MS else DEFAULT_LINE_BUFFER_MS
++            val bytes = (format.sampleRate * bufferMs / 1000f).toInt() * frameBytes
+             val line = fresh()
+             if (runCatching { line.open(format, bytes) }.isSuccess) {
+                 line.start()
+@@ -1698,8 +1699,8 @@ class DesktopPlayer {
+      * A fragmented file interleaves moof (which says how long each sample is) with mdat (which holds
+      * the bytes), so neither box is enough on its own.
+      */
+-    private fun extractSamples(raw: ByteArray, iso: IsoFile): List<ByteArray> {
+-        val samples = mutableListOf<ByteArray>()
++    private fun extractSamples(raw: ByteArray, iso: IsoFile): List<AacSample> {
++        val samples = mutableListOf<AacSample>()
+         val sizesPerFragment = iso.getBoxes(MovieFragmentBox::class.java).map { moof ->
+             moof.getBoxes(TrackRunBox::class.java, true)
+                 .flatMap { trun -> trun.entries.map { it.sampleSize.toInt() } }
+@@ -1711,7 +1712,9 @@ class DesktopPlayer {
+             var offset = range.first
+             for (size in sizes) {
+                 if (offset + size > range.second) break
+-                samples += raw.copyOfRange(offset, offset + size)
++                // Keep the MP4 shared and copy only the frame being decoded. The old list copied
++                // every frame up front, holding a second full song in memory for the whole play.
++                samples += AacSample(raw, offset, size)
+                 offset += size
+             }
+         }
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/M4aReader.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/M4aReader.kt
+index 8df073e..5e5d10b 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/M4aReader.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/M4aReader.kt
+@@ -52,29 +52,27 @@ internal object M4aReader {
+         return null
+     }
+ 
+-    private fun frames(file: File, stbl: SampleTableBox): List<ByteArray> {
++    private fun frames(file: File, stbl: SampleTableBox): List<AacSample> {
+         val sizes = stbl.getBoxes(SampleSizeBox::class.java).first()
+         val offsets = stbl.getBoxes(ChunkOffsetBox::class.java).first().chunkOffsets
+         val runs = stbl.getBoxes(SampleToChunkBox::class.java).first().entries
+         val count = sizes.sampleCount.toInt()
+-        val frames = ArrayList<ByteArray>(count)
+-        RandomAccessFile(file, "r").use { raf ->
+-            var sample = 0
+-            for (chunk in offsets.indices) {
+-                // The run covering this chunk is the last one whose first chunk is at or before it
+-                // (chunks are numbered from one in the box).
+-                val perChunk = runs.lastOrNull { it.firstChunk <= chunk + 1 }?.samplesPerChunk?.toInt() ?: continue
+-                var position = offsets[chunk]
+-                repeat(perChunk) {
+-                    if (sample >= count) return@repeat
+-                    val size = sizes.getSampleSizeAtIndex(sample).toInt()
+-                    val bytes = ByteArray(size)
+-                    raf.seek(position)
+-                    raf.readFully(bytes)
+-                    frames += bytes
+-                    position += size
+-                    sample++
+-                }
++        val frames = ArrayList<AacSample>(count)
++        // One shared file buffer, not a separate resident copy of every AAC frame. A frame is copied
++        // only when AacSource is about to decode it, just as it is for a streamed YouTube track.
++        val bytes = file.readBytes()
++        var sample = 0
++        for (chunk in offsets.indices) {
++            // The run covering this chunk is the last one whose first chunk is at or before it
++            // (chunks are numbered from one in the box).
++            val perChunk = runs.lastOrNull { it.firstChunk <= chunk + 1 }?.samplesPerChunk?.toInt() ?: continue
++            var position = offsets[chunk]
++            repeat(perChunk) {
++                if (sample >= count) return@repeat
++                val size = sizes.getSampleSizeAtIndex(sample).toInt()
++                frames += AacSample(bytes, position.toInt(), size)
++                position += size
++                sample++
+             }
+         }
+         return frames
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PcmSource.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PcmSource.kt
+index 310d72d..ebbb87d 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PcmSource.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PcmSource.kt
+@@ -47,6 +47,11 @@ internal interface PcmSource : AutoCloseable {
+     override fun close() {}
+ }
+ 
++/** One AAC frame inside a shared MP4 buffer, copied only when it is decoded. */
++internal data class AacSample(val container: ByteArray, val offset: Int, val length: Int) {
++    fun read(): ByteArray = container.copyOfRange(offset, offset + length)
++}
++
+ /**
+  * YouTube's audio: AAC frames pulled out of a fragmented MP4 that is already wholly in memory.
+  *
+@@ -55,7 +60,7 @@ internal interface PcmSource : AutoCloseable {
+  * itself - never assumed (see DesktopPlayer's class doc for the byte-order bug that taught that).
+  */
+ internal class AacSource(
+-    private val samples: List<ByteArray>,
++    private val samples: List<AacSample>,
+     config: ByteArray,
+ ) : PcmSource {
+     private val decoder = Decoder.create(config)
+@@ -66,7 +71,7 @@ internal class AacSource(
+     init {
+         var first = ByteArray(0)
+         while (first.isEmpty() && index < samples.size) {
+-            decoder.decodeFrame(samples[index++], buffer)
++            decoder.decodeFrame(samples[index++].read(), buffer)
+             first = buffer.data
+         }
+         pending = first
+@@ -84,7 +89,7 @@ internal class AacSource(
+             return it
+         }
+         if (index >= samples.size) return null
+-        decoder.decodeFrame(samples[index++], buffer)
++        decoder.decodeFrame(samples[index++].read(), buffer)
+         return buffer.data
+     }
+ 
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt
+index c9132e2..a5cd327 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Settings.kt
+@@ -180,7 +180,7 @@ class Settings(private val store: SettingsStore) {
+     var crossfade by bool("player.crossfade", false)
+ 
+     /** How long that overlap lasts, in seconds. The phone's default is 8 and so is this. */
+-    var crossfadeSeconds by int("player.crossfadeSeconds", 8)
++    var crossfadeSeconds by int("player.crossfadeSeconds", 3)
+ 
+     /** Turn the volume up when the equaliser only cuts - see Equalizer.cutMakeup. */
+     var eqCutMakeup by bool("eq.cutMakeup", true)
+-- 
+2.53.0
+
