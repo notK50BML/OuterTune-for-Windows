@@ -30897,3 +30897,181 @@ index 3d94bce..27024df 100644
 -- 
 2.53.0
 
+From f59c2da4ac7e5722e4e3da11f3745314c63b179c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 20:37:14 +0800
+Subject: Crossfade: a tail in another format fades out on its own line while
+ the next song fades in; crossfade.log
+
+A held tail that could not be mixed into the next song (different output format, e.g. a local file
+beside a stream) played on its own line before the next song, unfaded, so the old song ended with a
+cut and the next started a fade-length late. It now fades out on its own line, concurrently, while
+the next song fades in. crossfade.log records which path each crossfade took.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../dd3boh/outertune/desktop/AudioSpectrum.kt | 33 ++++++++++++++
+ .../dd3boh/outertune/desktop/CrossfadeLog.kt  | 20 +++++++++
+ .../dd3boh/outertune/desktop/DesktopPlayer.kt | 43 +++++++++++++++++--
+ 3 files changed, 93 insertions(+), 3 deletions(-)
+ create mode 100644 desktop/src/main/kotlin/com/dd3boh/outertune/desktop/CrossfadeLog.kt
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/AudioSpectrum.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/AudioSpectrum.kt
+index 3cbd168..28b401f 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/AudioSpectrum.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/AudioSpectrum.kt
+@@ -106,6 +106,39 @@ object Pcm {
+         }
+     }
+ 
++    /**
++     * Fades [length] bytes of [bytes] from [offset] in place, equal-power: in along sin(t·π/2) or out
++     * along cos(t·π/2), with t running from [framesDone] over [totalFrames] frames. The crossfade's
++     * two halves when they are not mixed into one stream - see DesktopPlayer's tail on a line of its own.
++     */
++    fun fade(
++        bytes: ByteArray,
++        offset: Int,
++        length: Int,
++        bitsPerSample: Int,
++        channels: Int,
++        bigEndian: Boolean,
++        framesDone: Long,
++        totalFrames: Long,
++        fadeIn: Boolean,
++    ) {
++        val width = bitsPerSample / 8
++        if (width !in 1..4 || channels < 1) return
++        val peak = 1L shl (bitsPerSample - 1)
++        val frames = length / (width * channels)
++        val total = totalFrames.coerceAtLeast(1)
++        var pos = offset
++        for (f in 0 until frames) {
++            val t = ((framesDone + f).toDouble() / total).coerceIn(0.0, 1.0)
++            val gain = if (fadeIn) kotlin.math.sin(t * Math.PI / 2) else kotlin.math.cos(t * Math.PI / 2)
++            for (c in 0 until channels) {
++                val v = readSample(bytes, pos, width, bigEndian) * gain
++                writeSample(bytes, pos, width, bigEndian, v.toLong().coerceIn(-peak, peak - 1))
++                pos += width
++            }
++        }
++    }
++
+     /**
+      * Mixes [length] bytes of [src] at [srcOffset] into [dst] at [dstOffset], equal-power: the
+      * outgoing signal fades along cos(t·π/2) while the incoming one fades in along sin(t·π/2), with
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/CrossfadeLog.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/CrossfadeLog.kt
+new file mode 100644
+index 0000000..bb493cc
+--- /dev/null
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/CrossfadeLog.kt
+@@ -0,0 +1,20 @@
++package com.dd3boh.outertune.desktop
++
++import java.io.File
++
++/**
++ * A short account of what each crossfade did - whether the end of a song was held, and whether the
++ * next song mixed it in, played it on a line of its own, or dropped it - in crossfade.log beside
++ * playback-errors.log, so "it just cut out" can be answered from what happened, not from a guess.
++ */
++object CrossfadeLog {
++    private const val MAX_BYTES = 200_000L
++
++    fun write(message: String) {
++        runCatching {
++            val file = File(defaultDataDirectory(), "crossfade.log")
++            if (file.length() > MAX_BYTES) file.delete()
++            file.appendText("${java.time.LocalTime.now().withNano(0)} $message\n")
++        }
++    }
++}
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+index ad18e6b..2fa1ca0 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+@@ -1330,10 +1330,25 @@ class DesktopPlayer {
+         var tailFramesDone = 0L
+         // A growing buffer: appending to a byte array copied everything held so far on every block.
+         val heldTail = java.io.ByteArrayOutputStream()
++        // A tail that cannot be mixed in (another output format) plays on a line of its own, fading
++        // out, while this track fades in on its own line - the two are mixed by the output device.
++        // It used to play before this track, unfaded, so this track started a fade-length late.
++        // Both wait the same moment, for the old line's queue to play out, so they begin together.
++        val headFadeFrames = if (looseTail != null && tailFormat != null && tailFormat.frameSize > 0 && tailFormat.sampleRate > 0f) {
++            (looseTail.size / tailFormat.frameSize) * 1000L / tailFormat.sampleRate.toLong() * sampleRate / 1000L
++        } else 0L
++        var headFadeDone = 0L
+         if (looseTail != null && tailFormat != null) {
+-            playTailAlone(looseTail, tailFormat, handoffAt, handoffDelayMs, gen)
+-            startWaited = true
++            launch(Dispatchers.IO) { playTailAlone(looseTail, tailFormat, handoffAt, handoffDelayMs, gen) }
+         }
++        CrossfadeLog.write(
++            "start: tail=" + when {
++                usableTail != null -> "mixed (${usableTail.size} bytes)"
++                looseTail != null -> "own line, formats differ (tail $tailFormat, track ${sampleRate}Hz/${bitsPerSample}bit/${channels}ch)"
++                tail != null -> "dropped (too old: ${System.currentTimeMillis() - handoffAt} ms, or crossfade off)"
++                else -> "none"
++            } + ", crossfadeMs=$crossfadeMs"
++        )
+         // In OUTPUT frames, not song frames: framesWritten counts what the stretched blocks wrote,
+         // which at tempo != 1x is not the song's frame count. Dividing by the rate puts the fade
+         // window at the right point however fast or slow the music is playing.
+@@ -1487,6 +1502,9 @@ class DesktopPlayer {
+             } else 0L
+             val remaining = totalFrames - framesWritten
+             if (fadeFrames > 0L && pendingSeekMs == null && remaining in 0L..fadeFrames) {
++                if (heldTail.size() == 0) {
++                    CrossfadeLog.write("hold: starts with $remaining of $totalFrames frames left (fade $fadeFrames), duration ${src.durationMs} ms")
++                }
+                 heldTail.write(stretched, 0, stretched.size)
+             } else {
+                 if (usableTail != null && tailOffset < usableTail.size) {
+@@ -1500,6 +1518,13 @@ class DesktopPlayer {
+                     tailFramesDone += n / bytesPerFrame.coerceAtLeast(1)
+                     tailOffset += n
+                 }
++                if (headFadeDone < headFadeFrames) {
++                    Pcm.fade(
++                        stretched, 0, stretched.size, bitsPerSample, channels, bigEndian,
++                        headFadeDone, headFadeFrames, fadeIn = true,
++                    )
++                    headFadeDone += stretched.size / bytesPerFrame.coerceAtLeast(1)
++                }
+                 if (!startWaited) {
+                     // The line this tail came from still has sound queued; this continues where it ends.
+                     startWaited = true
+@@ -1527,6 +1552,10 @@ class DesktopPlayer {
+         }
+         // A tail held back at the end of this track is kept for the next play() to mix in - but
+         // only when this play genuinely ran out (not cancelled, not superseded by another track).
++        CrossfadeLog.write(
++            "end: held ${heldTail.size()} bytes, active=${currentCoroutineContext().isActive}, " +
++                "current=${gen == generation}, next=${hasNextTrack()}, framesWritten=$framesWritten of $totalFrames"
++        )
+         if (heldTail.size() > 0 && currentCoroutineContext().isActive && gen == generation) {
+             if (hasNextTrack()) {
+                 pendingTail = heldTail.toByteArray()
+@@ -1608,8 +1637,16 @@ class DesktopPlayer {
+         lingering.add(side)
+         try {
+             var at = 0
++            val frameBytes = format.frameSize.coerceAtLeast(1)
++            val frames = (tail.size / frameBytes).toLong()
++            val chunkBytes = (8192 / frameBytes).coerceAtLeast(1) * frameBytes
+             while (at < tail.size && gen == generation && currentCoroutineContext().isActive) {
+-                val n = minOf(8192, tail.size - at)
++                val n = minOf(chunkBytes, tail.size - at)
++                // Fading out as it plays: a copy, as the tail is this method's own.
++                Pcm.fade(
++                    tail, at, n, format.sampleSizeInBits, format.channels, format.isBigEndian,
++                    (at / frameBytes).toLong(), frames, fadeIn = false,
++                )
+                 side.write(tail, at, n)
+                 at += n
+             }
+-- 
+2.43.0
+
