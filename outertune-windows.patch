@@ -30477,3 +30477,423 @@ index c9132e2..a5cd327 100644
 -- 
 2.53.0
 
+From 2a0668028b89e1f27731ece87aebdcf34547ef96 Mon Sep 17 00:00:00 2001
+From: notK50BML <notK50BML@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 19:38:16 +0800
+Subject: [PATCH] Local-song Discord covers; sorting, Local Files refresh and
+ Soulseek filter fixes
+
+---
+ .../outertune/desktop/DiscordPresence.kt      |  8 ++-
+ .../dd3boh/outertune/desktop/LibraryPane.kt   | 33 +++++++---
+ .../outertune/desktop/LocalCoverLookup.kt     | 53 +++++++++++++++
+ .../com/dd3boh/outertune/desktop/Main.kt      |  6 ++
+ .../outertune/desktop/PlaylistSongBrowser.kt  |  5 +-
+ .../dd3boh/outertune/desktop/PlaylistsPane.kt |  5 --
+ .../desktop/SoulseekDownloadsPane.kt          | 65 ++++++++++++++-----
+ .../dd3boh/outertune/desktop/SoulseekPane.kt  | 17 +++--
+ 8 files changed, 152 insertions(+), 40 deletions(-)
+ create mode 100644 desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LocalCoverLookup.kt
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DiscordPresence.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DiscordPresence.kt
+index 1b8bc40..b773113 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DiscordPresence.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DiscordPresence.kt
+@@ -124,7 +124,7 @@ class DiscordPresence(private val scope: CoroutineScope) {
+                 fallback = "Unknown",
+             ),
+             stateUrl = artistUrl,
+-            largeImage = RpcImage.ExternalImage(song.thumbnail),
++            largeImage = coverUrl(song)?.let { RpcImage.ExternalImage(it) },
+             smallImage = artistPicture?.let { RpcImage.ExternalImage(it) },
+             largeText = RpcText.fit(song.album?.name),
+             smallText = RpcText.fit(song.artists.firstOrNull()?.name),
+@@ -142,6 +142,12 @@ class DiscordPresence(private val scope: CoroutineScope) {
+         )
+     }
+ 
++    /** A local file's cover is not a URL Discord can fetch, so match it on YouTube Music instead. */
++    private suspend fun coverUrl(song: SongItem): String? {
++        song.thumbnail.takeIf { it.startsWith("https://", ignoreCase = true) }?.let { return it }
++        return LocalCoverLookup.find(song.title, song.artists.map { it.name })
++    }
++
+     companion object {
+         // The same Discord application the Android app presents as, so both platforms show up
+         // under one name/icon in Discord's client rather than two different cards.
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
+index e4a4acd..fa11008 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LibraryPane.kt
+@@ -61,6 +61,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
+ import androidx.compose.ui.input.pointer.pointerHoverIcon
+ import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.input.pointer.PointerEventType
++import androidx.compose.ui.input.pointer.PointerEventPass
+ import androidx.compose.ui.input.pointer.onPointerEvent
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.Alignment
+@@ -132,6 +133,7 @@ fun LibraryPane(
+     var view by remember(fixedView) { mutableStateOf(fixedView ?: LibraryView.Songs) }
+     var source by remember(initialSource) { mutableStateOf(initialSource ?: SongSource.Liked) }
+     var sort by remember { mutableStateOf(SongSort.Default) }
++    var sortDescending by remember { mutableStateOf(false) }
+     // The local songs' own order (song ids, one per line) and the lock that keeps a stray drag from changing it.
+     var localOrder by remember { mutableStateOf(library.settings.get("local.songOrder").orEmpty().lines().filter { it.isNotEmpty() }) }
+     var orderLocked by remember { mutableStateOf(library.settings.get("local.songOrderLock") != "false") }
+@@ -162,7 +164,7 @@ fun LibraryPane(
+     var lastLocalRefresh by remember { mutableStateOf(0L) }
+ 
+     Column(
+-        modifier = modifier.fillMaxSize().onPointerEvent(PointerEventType.Scroll) { event ->
++        modifier = modifier.fillMaxSize().onPointerEvent(PointerEventType.Scroll, PointerEventPass.Initial) { event ->
+             // Windows' pull-to-refresh: wheel or scroll upward while already at the top. The
+             // timestamp coalesces a wheel's repeated events into one scan, not a dozen of them.
+             if (localOnly && onRefreshLocal != null && !localScanning && !songListState.canScrollBackward &&
+@@ -176,8 +178,8 @@ fun LibraryPane(
+             }
+         }
+     ) {
+-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+-            Text(if (localOnly) "Local Files" else "Library", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
++        if (!localOnly) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
++            Text("Library", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+             Spacer(Modifier.weight(1f))
+             if (signedIn && !localOnly) {
+                 status?.let {
+@@ -228,6 +230,8 @@ fun LibraryPane(
+                                         val place = localOrder.withIndex().associate { (i, id) -> id to i }
+                                         list.sortedBy { place[it.id] ?: Int.MAX_VALUE }
+                                     }
++                                }.let { ordered ->
++                                    if (sortDescending && sort != SongSort.Custom) ordered.reversed() else ordered
+                                 }
+                             }
+                     }
+@@ -242,6 +246,9 @@ fun LibraryPane(
+                             FilterChip(selected = source == it, onClick = { source = it }, label = { Text(it.label) })
+                         }
+                     }
++                    if (localOnly) {
++                        Text("Local Files", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
++                    }
+                     Spacer(Modifier.weight(1f))
+                     // Always there on this computer's songs: outside Custom order it is a closed
+                     // padlock, and a tap switches to Custom order and unlocks.
+@@ -262,7 +269,9 @@ fun LibraryPane(
+                             )
+                         }
+                     }
+-                    SortMenu(sort, local = source == SongSource.Local) { sort = it }
++                    SortMenu(sort, sortDescending, local = source == SongSource.Local, onSort = {
++                        if (sort == it && it != SongSort.Custom) sortDescending = !sortDescending else sort = it
++                    }, onToggleDirection = { sortDescending = !sortDescending })
+                 }
+                 Row(
+                     verticalAlignment = Alignment.CenterVertically,
+@@ -282,7 +291,7 @@ fun LibraryPane(
+                         Spacer(Modifier.width(8.dp))
+                         Text("Shuffle")
+                     }
+-                    if (!localOnly && source == SongSource.Local && onRefreshLocal != null) {
++                    if (source == SongSource.Local && onRefreshLocal != null) {
+                         val scanning by LocalMusic.scanning.collectAsState()
+                         OutlinedButton(onClick = onRefreshLocal, enabled = !scanning) {
+                             if (scanning) {
+@@ -494,13 +503,19 @@ private fun LocalPlaylistCard(library: LibraryStore, playlist: StoredPlaylist, o
+ 
+ /** The sort button: a rounded pill naming the sort, opening a rounded panel with the chosen one highlighted - as in Soulseek. */
+ @Composable
+-private fun SortMenu(sort: SongSort, local: Boolean, onSort: (SongSort) -> Unit) {
++private fun SortMenu(
++    sort: SongSort,
++    descending: Boolean,
++    local: Boolean,
++    onSort: (SongSort) -> Unit,
++    onToggleDirection: () -> Unit,
++) {
+     var open by remember { mutableStateOf(false) }
+     Box {
+         AssistChip(
+             onClick = { open = true },
+             shape = RoundedCornerShape(50),
+-            label = { Text(sort.label, maxLines = 1) },
++            label = { Text(sort.label + if (sort == SongSort.Custom) "" else if (descending) "  ↓" else "  ↑", maxLines = 1) },
+             colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+             border = null,
+         )
+@@ -528,8 +543,8 @@ private fun SortMenu(sort: SongSort, local: Boolean, onSort: (SongSort) -> Unit)
+                         )
+                     },
+                     onClick = {
+-                        onSort(it)
+-                        open = false
++                        // Stay open while sorts are compared; choosing the same one flips it.
++                        if (it == sort && it != SongSort.Custom) onToggleDirection() else onSort(it)
+                     },
+                     modifier = Modifier
+                         .padding(horizontal = 8.dp, vertical = 1.dp)
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LocalCoverLookup.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LocalCoverLookup.kt
+new file mode 100644
+index 0000000..1b0f0a8
+--- /dev/null
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/LocalCoverLookup.kt
+@@ -0,0 +1,53 @@
++/*
++ * Copyright (C) 2026 OuterTune Project
++ *
++ * SPDX-License-Identifier: GPL-3.0
++ */
++
++package com.dd3boh.outertune.desktop
++
++import com.zionhuang.innertube.YouTube
++import com.zionhuang.innertube.models.SongItem
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++import java.text.Normalizer
++import java.util.concurrent.ConcurrentHashMap
++
++/** A YouTube Music cover for a local song's Discord card, matched by title and artist. */
++object LocalCoverLookup {
++    private val cache = ConcurrentHashMap<String, String>()
++    private const val NONE = ""
++
++    suspend fun find(title: String, artists: List<String>): String? {
++        if (title.isBlank()) return null
++        val wantedArtists = artists.map { artistKey(it) }.filter { it.isNotEmpty() }.toSet()
++        val key = foldTitle(title) + "|" + wantedArtists.sorted().joinToString(",")
++        cache[key]?.let { return it.takeIf { u -> u.isNotEmpty() } }
++        val found = runCatching {
++            withContext(Dispatchers.IO) {
++                val query = (listOf(title) + artists.filter { it.isNotBlank() }).joinToString(" ")
++                val wantedTitle = foldTitle(title)
++                YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrThrow().items
++                    .filterIsInstance<SongItem>().firstOrNull { hit ->
++                        foldTitle(hit.title) == wantedTitle &&
++                            (wantedArtists.isEmpty() || hit.artists.any { artistKey(it.name) in wantedArtists })
++                    }?.thumbnail?.takeIf { it.startsWith("https://", ignoreCase = true) }.orEmpty()
++            }
++        }.getOrNull()
++        // Only a real answer is cached. A network failure is tried again next time.
++        if (found != null) cache[key] = found.ifEmpty { NONE }
++        return found?.takeIf { it.isNotEmpty() }
++    }
++
++    private fun foldTitle(text: String): String =
++        text.replace(FEATURING, "").let(::fold)
++
++    private fun artistKey(name: String): String = fold(name.removeSuffix(" - Topic"))
++
++    private fun fold(text: String): String =
++        Normalizer.normalize(text, Normalizer.Form.NFKD)
++            .filter { it.isLetterOrDigit() }
++            .lowercase()
++
++    private val FEATURING = Regex("""\s*[(\[]\s*(?:feat|ft|featuring|with)\b[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
++}
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+index ac94c29..20b2612 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/Main.kt
+@@ -614,6 +614,12 @@ internal fun App(
+     // The Soulseek tab searches Soulseek; leaving it puts YouTube Music back.
+     var previousTab by remember { mutableStateOf(tab) }
+     LaunchedEffect(tab) {
++        if (tab == NavTab.LocalFiles && soulseekAutoTab != NavTab.LocalFiles) {
++            // Entering Local Files searches Soulseek immediately, not only after the field is focused.
++            sourceBeforeAuto = searchSource
++            searchSource = SearchSource.Soulseek
++            soulseekAutoTab = NavTab.LocalFiles
++        }
+         if (tab == NavTab.Soulseek) {
+             searchSource = SearchSource.Soulseek
+         } else if (previousTab == NavTab.Soulseek && searchSource == SearchSource.Soulseek && tab != NavTab.LocalFiles) {
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistSongBrowser.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistSongBrowser.kt
+index dff9d7d..f58c44d 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistSongBrowser.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistSongBrowser.kt
+@@ -328,7 +328,7 @@ private fun PlaylistSongSortHeader(
+                                 color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                             )
+                         },
+-                        onClick = { onSort(option); open = false },
++                        onClick = { onSort(option) },
+                         modifier = Modifier
+                             .padding(horizontal = 8.dp, vertical = 1.dp)
+                             .clip(RoundedCornerShape(16.dp))
+@@ -337,9 +337,6 @@ private fun PlaylistSongSortHeader(
+                 }
+             }
+         }
+-        if (sort != PlaylistSongSort.Custom) {
+-            TextButton(onClick = onToggleDirection) { Text(if (descending) "↓" else "↑") }
+-        }
+     }
+ }
+ 
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
+index acd82bf..5de2e36 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistsPane.kt
+@@ -849,7 +849,6 @@ private fun PlaylistSortHeader(
+                         },
+                         onClick = {
+                             if (selected) onToggleDirection() else onSort(it)
+-                            open = false
+                         },
+                         modifier = Modifier
+                             .padding(horizontal = 8.dp, vertical = 1.dp)
+@@ -860,9 +859,5 @@ private fun PlaylistSortHeader(
+                 Spacer(Modifier.size(4.dp))
+             }
+         }
+-        // Nothing to flip in the person's own order.
+-        if (sort != PlaylistSort.Custom) {
+-            TextButton(onClick = onToggleDirection) { Text(if (descending) "↓" else "↑") }
+-        }
+     }
+ }
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekDownloadsPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekDownloadsPane.kt
+index fcbee55..f758d20 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekDownloadsPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekDownloadsPane.kt
+@@ -32,13 +32,32 @@ import androidx.compose.ui.unit.dp
+  * finished or failed. The queue itself is [SoulseekDownloads]; this only shows it.
+  */
+ @Composable
+-fun SoulseekDownloadsPane(modifier: Modifier = Modifier, settings: Settings? = null) {
++fun SoulseekDownloadsPane(
++    modifier: Modifier = Modifier,
++    settings: Settings? = null,
++    kind: SoulseekKind = SoulseekKind.Songs,
++    quality: SoulseekQuality = SoulseekQuality.Any,
++    sort: SoulseekSort = SoulseekSort.Best,
++    flipped: Boolean = false,
++) {
+     val entries by SoulseekDownloads.entries.collectAsState()
+     val uploads by Soulseek.client.uploads.collectAsState()
++    // The same type, quality and sort as Search, applied to saved download entries too.
++    val ranked = SoulseekView.songs(entries.map { it.result }, quality, sort, flipped).map { SoulseekDownloads.key(it) }
++    val rank = ranked.withIndex().associate { (index, key) -> key to index }
++    val filtered = entries.filter { SoulseekDownloads.key(it.result) in rank }.sortedBy { rank.getValue(SoulseekDownloads.key(it.result)) }
++    val grouped: List<Pair<String, List<SoulseekDownload>>> = when (kind) {
++        SoulseekKind.Songs -> emptyList<Pair<String, List<SoulseekDownload>>>()
++        SoulseekKind.Albums -> filtered.groupBy { it.result.user to downloadFolder(it.result) }
++            .filter { it.value.size >= 2 }.toList().map { it.first.second to it.second }
++            .sortedByDescending { it.second.size }
++        SoulseekKind.Artists -> filtered.groupBy { it.result.guessArtist() }.toList()
++            .sortedByDescending { it.second.size }
++    }
+ 
+-    val running = entries.filter { it.state is SoulseekTransfer.Running }
+-    val waiting = entries.filter { it.state is SoulseekTransfer.Waiting || it.state is SoulseekTransfer.Queued }
+-    val finished = entries.filter { it.state is SoulseekTransfer.Done || it.state is SoulseekTransfer.Failed }
++    val running = filtered.filter { it.state is SoulseekTransfer.Running }
++    val waiting = filtered.filter { it.state is SoulseekTransfer.Waiting || it.state is SoulseekTransfer.Queued }
++    val finished = filtered.filter { it.state is SoulseekTransfer.Done || it.state is SoulseekTransfer.Failed }
+         .sortedByDescending { it.finishedAt ?: 0L }
+     val failed = finished.count { it.state is SoulseekTransfer.Failed }
+     val totalSpeed = running.sumOf { it.bytesPerSecond }
+@@ -67,23 +86,34 @@ fun SoulseekDownloadsPane(modifier: Modifier = Modifier, settings: Settings? = n
+         }
+         if (entries.isEmpty()) {
+             Text(
+-                "Nothing downloading. Download a song or an album from a Soulseek search and it will show up here.",
++                if (entries.isEmpty()) {
++                    "Nothing downloading. Download a song or an album from a Soulseek search and it will show up here."
++                } else {
++                    "No downloads match these filters."
++                },
+                 style = MaterialTheme.typography.bodyMedium,
+                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+             )
+         }
+         LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth()) {
+-            if (running.isNotEmpty()) {
+-                item(key = "h-running") { SectionTitle("Downloading") }
+-                items(running, key = { it.key }) { DownloadRow(it) }
+-            }
+-            if (waiting.isNotEmpty()) {
+-                item(key = "h-waiting") { SectionTitle("Waiting") }
+-                items(waiting, key = { it.key }) { DownloadRow(it) }
+-            }
+-            if (finished.isNotEmpty()) {
+-                item(key = "h-finished") { SectionTitle("Finished") }
+-                items(finished, key = { it.key }) { DownloadRow(it) }
++            if (kind == SoulseekKind.Songs) {
++                if (running.isNotEmpty()) {
++                    item(key = "h-running") { SectionTitle("Downloading") }
++                    items(running, key = { it.key }) { DownloadRow(it) }
++                }
++                if (waiting.isNotEmpty()) {
++                    item(key = "h-waiting") { SectionTitle("Waiting") }
++                    items(waiting, key = { it.key }) { DownloadRow(it) }
++                }
++                if (finished.isNotEmpty()) {
++                    item(key = "h-finished") { SectionTitle("Finished") }
++                    items(finished, key = { it.key }) { DownloadRow(it) }
++                }
++            } else {
++                grouped.forEach { (label, rows) ->
++                    item(key = "group-$label") { SectionTitle(label) }
++                    items(rows, key = { it.key }) { DownloadRow(it) }
++                }
+             }
+         }
+     }
+@@ -155,6 +185,9 @@ private fun DownloadRow(d: SoulseekDownload) {
+     }
+ }
+ 
++private fun downloadFolder(result: SoulseekResult): String =
++    result.path.substringBeforeLast('\\', result.path.substringBeforeLast('/', ""))
++
+ private fun slBytes(b: Long): String = when {
+     b >= 1_073_741_824L -> "%.2f GB".format(b / 1_073_741_824.0)
+     b >= 1_048_576L -> "%.1f MB".format(b / 1_048_576.0)
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
+index 3d94bce..27024df 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/SoulseekPane.kt
+@@ -114,10 +114,6 @@ fun SoulseekPane(
+         var showDownloads by remember { mutableStateOf(false) }
+         val queued by SoulseekDownloads.entries.collectAsState()
+         val busy = queued.count { it.state is SoulseekTransfer.Running || it.state is SoulseekTransfer.Waiting || it.state is SoulseekTransfer.Queued }
+-        if (showDownloads) {
+-            SoulseekDownloadsPane(modifier = Modifier.weight(1f), settings = settings)
+-            return@Column
+-        }
+ 
+         if (!hasLogin) {
+             Text(
+@@ -172,7 +168,7 @@ fun SoulseekPane(
+                 items(SoulseekQuality.entries) {
+                     FilterChip(selected = quality == it, onClick = { quality = it }, label = { Text(it.label) })
+                 }
+-                if (kind == SoulseekKind.Songs && songs.isNotEmpty()) {
++                if (kind == SoulseekKind.Songs && (songs.isNotEmpty() || (showDownloads && queued.isNotEmpty()))) {
+                     item { SoulseekFilterSeparator() }
+                     item {
+                         SortMenu(sort, flipped) { picked ->
+@@ -185,6 +181,17 @@ fun SoulseekPane(
+                     }
+                 }
+             }
++            if (showDownloads) {
++                SoulseekDownloadsPane(
++                    modifier = Modifier.weight(1f),
++                    settings = settings,
++                    kind = kind,
++                    quality = quality,
++                    sort = sort,
++                    flipped = flipped,
++                )
++                return@Column
++            }
+             val shownCount = when (kind) {
+                 SoulseekKind.Songs -> songs.size
+                 SoulseekKind.Albums -> albums.size
+-- 
+2.53.0
+
