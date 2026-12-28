@@ -512,9 +512,8 @@ class DesktopPlayer {
                 state.value = PlaybackState.Paused(now.title)
             }
             is PlaybackState.Playing -> {
-                val current = line ?: return
                 paused = true
-                current.stop()
+                line?.stop()
                 state.value = PlaybackState.Paused(now.title)
             }
             else -> Unit
