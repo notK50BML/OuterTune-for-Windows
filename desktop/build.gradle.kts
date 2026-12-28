@@ -71,6 +71,7 @@ dependencies {
     // one for the host; without that plugin it has to be named, or the window opens and then dies
     // on a missing skiko-windows-x64.dll. Pinned to the version desktop-jvm 1.8.2 resolves.
     implementation("org.jetbrains.skiko:skiko-awt-runtime-windows-x64:0.9.4.2")
+    implementation(libs.compose.reorderable)
 
     // SQLite, through the pure-JDBC driver.
     //

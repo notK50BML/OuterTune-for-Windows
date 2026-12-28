@@ -6,25 +6,19 @@
 
 package com.dd3boh.outertune.desktop
 
-import androidx.compose.ui.zIndex
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.IconButton
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,7 +44,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.width
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import com.zionhuang.innertube.models.PlaylistItem
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -360,94 +357,62 @@ fun PlaylistsPane(
             return@Column
         }
 
-        // Which row is being dragged, and how far it has travelled since it last stepped. Held by
-        // the list rather than by a row, so a row can hand the drag on to its neighbour as it
-        // passes - the gesture belongs to the list, not to whichever composable began it.
-        var dragging by remember(selected.id) { mutableStateOf(-1) }
-        var dragOffset by remember(selected.id) { mutableStateOf(0f) }
-        val rowHeightPx = with(LocalDensity.current) { PLAYLIST_ROW_HEIGHT.toPx() }
+        // Reorderable item state: handles drag visuals and gesture tracking, so a dragged row
+        // follows its song across reorders instead of being cancelled by its own movement.
+        val listState = rememberLazyListState()
+        val reorderableState = rememberReorderableLazyListState(
+            lazyListState = listState,
+        ) { from, to ->
+            if (from.index != to.index) {
+                onMoveSong(selected, from.index, to.index)
+            }
+        }
 
-        LazyColumn {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+        ) {
             // Keyed by song id so a composable follows its song across a reorder. Keyed by index
             // instead, every row would be told it now holds different content the moment anything
             // moved, and the drag in progress would be cancelled by its own first step.
             // A playlist can hold a song twice - see uniqueKeys.
             val songsInSelectedKeys = uniqueKeys(songsInSelected) { it.id }
-            itemsIndexed(songsInSelected, key = { i, _ -> songsInSelectedKeys[i] }) { index, song ->
-                // Read when a drag starts: the handle's gesture is keyed by the song and outlives
-                // reorders, so the index it was created with goes stale - see the queue's handle.
-                val currentIndex by rememberUpdatedState(index)
-                val held = index == dragging
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(PLAYLIST_ROW_HEIGHT)
-                        // Above every other row while held - drawn in list order, the rows after it covered it.
-                        .zIndex(if (held) 1f else 0f)
-                        // Lifted while held, so the row under the pointer is visibly the one being
-                        // moved rather than one of several that shifted around it.
-                        .graphicsLayer {
-                            translationY = if (held) dragOffset else 0f
-                            shadowElevation = if (held) 12f else 0f
-                            alpha = if (held) 0.92f else 1f
-                        }
-                        .background(
-                            if (held) {
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-                            } else {
-                                Color.Transparent
-                            }
-                        ),
+            itemsIndexed(
+                items = songsInSelected,
+                key = { i, _ -> songsInSelectedKeys[i] },
+            ) { index, song ->
+                ReorderableItem(
+                    state = reorderableState,
+                    key = songsInSelectedKeys[index],
+                    enabled = true,
                 ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        StoredSongRow(song, playing = song.id == currentId) {
-                            onPlay(songsInSelected, index, null)
-                        }
-                    }
-                    TextButton(onClick = { onRemoveSong(selected, song) }) { Text("✕") }
-
-                    // A handle rather than the whole row, for the same reason the queue uses one:
-                    // the row is already a click target for playing the song, and a list where
-                    // pressing anything might mean "drag" is a list that cannot be scrolled with
-                    // confidence.
-                    Icon(
-                        OuterTuneIcons.dragHandle,
-                        contentDescription = "Reorder",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .padding(end = 8.dp)
-                            .size(22.dp)
-                            .pointerHoverIcon(PointerIcon.Hand)
-                            .pointerInput(song.id) {
-                                detectDragGestures(
-                                    onDragStart = {
-                                        dragging = currentIndex
-                                        dragOffset = 0f
-                                    },
-                                    onDragEnd = { dragging = -1; dragOffset = 0f },
-                                    onDragCancel = { dragging = -1; dragOffset = 0f },
-                                ) { change, amount ->
-                                    change.consume()
-                                    dragOffset += amount.y
-                                    // Stepped a whole row at a time rather than continuously, so
-                                    // the list settles between moves instead of thrashing while the
-                                    // pointer crosses a boundary.
-                                    val steps = (dragOffset / rowHeightPx).toInt()
-                                    if (steps != 0 && dragging >= 0) {
-                                        val target = (dragging + steps)
-                                            .coerceIn(0, songsInSelected.lastIndex)
-                                        if (target != dragging) {
-                                            onMoveSong(selected, dragging, target)
-                                            dragging = target
-                                        }
-                                        // Whatever the step consumed is taken off, so the remainder
-                                        // still counts towards the next one.
-                                        dragOffset -= steps * rowHeightPx
-                                    }
-                                }
-                            },
-                    )
+                            .fillMaxWidth()
+                            .height(PLAYLIST_ROW_HEIGHT),
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            StoredSongRow(song, playing = song.id == currentId) {
+                                onPlay(songsInSelected, index, null)
+                            }
+                        }
+                        TextButton(onClick = { onRemoveSong(selected, song) }) { Text("✕") }
+
+                        // A handle rather than the whole row, for the same reason the queue uses one:
+                        // the row is already a click target for playing the song, and a list where
+                        // pressing anything might mean "drag" is a list that cannot be scrolled with
+                        // confidence.
+                        Icon(
+                            OuterTuneIcons.dragHandle,
+                            contentDescription = "Reorder",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .size(22.dp)
+                                .pointerHoverIcon(PointerIcon.Hand),
+                        )
+                    }
                 }
             }
         }
