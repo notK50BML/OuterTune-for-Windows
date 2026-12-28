@@ -31192,3 +31192,31 @@ index f24b41b..60f2c7d 100644
 -- 
 2.43.0
 
+From ba595e92c873e9296353980316697a15c5e6d8df Mon Sep 17 00:00:00 2001
+From: notK50BML <notK50BML@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 20:34:28 +0800
+Subject: [PATCH] Player: pause sets state even when output line is null
+
+---
+ .../main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt  | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+index 86b2a65..239a4db 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/DesktopPlayer.kt
+@@ -512,9 +512,8 @@ class DesktopPlayer {
+                 state.value = PlaybackState.Paused(now.title)
+             }
+             is PlaybackState.Playing -> {
+-                val current = line ?: return
+                 paused = true
+-                current.stop()
++                line?.stop()
+                 state.value = PlaybackState.Paused(now.title)
+             }
+             else -> Unit
+-- 
+2.45.1.windows.1
+
+
