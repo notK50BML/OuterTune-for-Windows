@@ -31156,3 +31156,39 @@ index f58c44d..f24b41b 100644
 -- 
 2.43.0
 
+From f8e97700c010fef1053de6d2ca6d11c73181d437 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 19:02:05 +0800
+Subject: Playlists: Play and Shuffle at their own width, not stretched across
+ the header
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013jYn4VRuj8hDnUMoGaHYVa
+---
+ .../com/dd3boh/outertune/desktop/PlaylistSongBrowser.kt      | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistSongBrowser.kt b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistSongBrowser.kt
+index f24b41b..60f2c7d 100644
+--- a/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistSongBrowser.kt
++++ b/desktop/src/main/kotlin/com/dd3boh/outertune/desktop/PlaylistSongBrowser.kt
+@@ -397,13 +397,14 @@ internal fun PlaylistDetailHeader(
+                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+             )
+             Spacer(Modifier.height(10.dp))
++            // Their own width, side by side - not stretched to share the header's.
+             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+-                Button(onClick = onPlay, enabled = songs.isNotEmpty(), modifier = Modifier.weight(1f)) {
++                Button(onClick = onPlay, enabled = songs.isNotEmpty()) {
+                     Icon(OuterTuneIcons.play, contentDescription = null, modifier = Modifier.size(18.dp))
+                     Spacer(Modifier.width(6.dp))
+                     Text("Play")
+                 }
+-                OutlinedButton(onClick = onShuffle, enabled = songs.isNotEmpty(), modifier = Modifier.weight(1f)) {
++                OutlinedButton(onClick = onShuffle, enabled = songs.isNotEmpty()) {
+                     Icon(OuterTuneIcons.shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
+                     Spacer(Modifier.width(6.dp))
+                     Text("Shuffle")
+-- 
+2.43.0
+
