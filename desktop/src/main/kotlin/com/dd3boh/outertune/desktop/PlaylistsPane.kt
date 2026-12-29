@@ -410,7 +410,10 @@ fun PlaylistsPane(
                             modifier = Modifier
                                 .padding(end = 8.dp)
                                 .size(22.dp)
-                                .pointerHoverIcon(PointerIcon.Hand),
+                                .pointerHoverIcon(PointerIcon.Hand)
+                                // The gesture that makes the state above real: without this the
+                                // handle is only a picture of a handle, and nothing ever drags.
+                                .draggableHandle(),
                         )
                     }
                 }
