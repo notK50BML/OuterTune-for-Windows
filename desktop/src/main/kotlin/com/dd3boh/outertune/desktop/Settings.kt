@@ -419,6 +419,12 @@ class Settings(private val store: SettingsStore) {
      */
     var eqSpectrum by bool("eq.spectrum", true)
 
+    /** Whether the equaliser shows as bottom tabs instead of a top overlay. */
+    var eqBottomTabs by bool("eq.bottomTabs", true)
+
+    /** Whether the bottom tab bar uses liquid glass blur and translucency. */
+    var eqBottomTabLiquidGlass by bool("eq.bottomTabLiquidGlass", true)
+
     /**
      * The four above, as the panel wants them.
      *

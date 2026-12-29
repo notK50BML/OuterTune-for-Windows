@@ -243,6 +243,10 @@ fun NowPlayingScreen(
     seekStepMs: Long = SEEK_STEP_DEFAULT_MS,
     /** The analyser drawn behind the equaliser's curve. Null draws the curve alone. */
     eqSpectrum: VisualizerTap? = null,
+    /** Show the equaliser as bottom tabs instead of the top overlay. */
+    eqBottomTabs: Boolean = false,
+    /** Settings, needed for the bottom tabs' liquid-glass toggle. */
+    settings: Settings? = null,
 ) {
     // A live bar is drawn on the stretched scale - see liveBarFraction - so its seeks are mapped back
     // through it. Read through updated state: the bar keeps the first lambda it was handed.
@@ -1061,7 +1065,7 @@ fun NowPlayingScreen(
     // Over the whole window, docked queue included, and for the same reason the queue covers the
     // player on a narrow window: an equaliser sharing the window got a strip to fit twelve sliders,
     // five knobs, a graph and a search box into, and squeezed everything else to a sliver.
-    if (equalizer != null) {
+    if (equalizer != null && !eqBottomTabs) {
         EqualizerOverlay(
             equalizer = equalizer,
             timeStretch = timeStretch,
@@ -1075,6 +1079,22 @@ fun NowPlayingScreen(
             onClose = { equalizerOpen = false },
             eqSpectrum = eqSpectrum,
             playedFrames = playedFrames,
+        )
+    }
+    // Bottom tabs: sits above the mini player, tabs for Equaliser / Compressor / Settings.
+    if (equalizer != null && eqBottomTabs && settings != null) {
+        EqBottomTabs(
+            equalizer = equalizer,
+            compressor = compressor,
+            eqStore = eqStore,
+            timeStretch = timeStretch,
+            colourByValue = colourByValue,
+            onColour = onBackground,
+            balance = balance,
+            spectrum = eqSpectrum,
+            playedFrames = playedFrames,
+            settings = settings,
+            onClose = { equalizerOpen = false },
         )
     }
     }

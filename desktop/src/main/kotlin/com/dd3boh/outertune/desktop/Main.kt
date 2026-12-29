@@ -1669,6 +1669,8 @@ internal fun App(
             ),
             onJumpToQueueIndex = { playerQueue.jumpTo(it) },
             onOpenArtist = openArtistPage,
+            eqBottomTabs = settings.eqBottomTabs,
+            settings = settings,
         )
     }
 
