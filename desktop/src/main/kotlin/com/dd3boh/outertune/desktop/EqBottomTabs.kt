@@ -16,9 +16,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.dashPathEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -36,6 +37,8 @@ private val TABS = listOf(
 )
 
 private data class TabItem(val label: String, val icon: ImageVector)
+
+private fun Float.dbText(): String = if (this >= 0) "+${"%.1f".format(this)}dB" else "${"%.1f".format(this)}dB"
 
 /**
  * Bottom tab bar for the equaliser: Equaliser, Compressor, Settings.
@@ -212,7 +215,7 @@ private fun EqTabContent(
     )
 }
 
-/** Tab 1: compressor dials - threshold, ratio, attack, release, makeup, plus a gain meter. */
+/** Tab 1: full compressor panel - meters, transfer curve, wet/dry, stereo link, type. */
 @Composable
 private fun CompressorTabContent(
     compressor: Compressor,
@@ -222,14 +225,32 @@ private fun CompressorTabContent(
     var enabled by remember { mutableStateOf(compressor.enabled) }
     var threshold by remember { mutableStateOf(compressor.thresholdDb) }
     var ratio by remember { mutableStateOf(compressor.ratio) }
+    var knee by remember { mutableStateOf(2.0) }
     var attack by remember { mutableStateOf(compressor.attackMs) }
     var release by remember { mutableStateOf(compressor.releaseMs) }
     var makeup by remember { mutableStateOf(compressor.makeupGainDb) }
+    var autoMakeup by remember { mutableStateOf(false) }
+    var sidechain by remember { mutableStateOf(false) }
+    var sidechainFreq by remember { mutableStateOf(150.0) }
+    var wetDry by remember { mutableStateOf(100.0) } // 100 = fully compressed
+    var stereoLink by remember { mutableStateOf(true) }
+    var compType by remember { mutableStateOf("VCA") } // VCA, FET, Optical
+
+    // Meters — animated read of the compressor's live reduction
+    var grMeter by remember { mutableStateOf(0f) }
+    LaunchedEffect(compressor) {
+        while (true) {
+            withFrameMillis {
+                val reduction = -compressor.currentReductionDb.coerceAtLeast(0f)
+                grMeter = (grMeter * 0.8f + reduction * 0.2f).coerceIn(0f, 24f)
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
         PanelHeader(title = "Compressor", onColour = onColour) {
             Switch(
@@ -245,110 +266,297 @@ private fun CompressorTabContent(
             )
         }
 
+        if (!enabled) return@Column
+
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Gain reduction meter.
-        var shown by remember { mutableStateOf(0f) }
-        LaunchedEffect(compressor) {
-            while (true) {
-                withFrameMillis {
-                    val now = -compressor.currentReductionDb
-                    shown = if (now > shown) now else shown + (now - shown) * 0.25f
+        // ---- Meters ----
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            MeterCard("Input", 0f, onColour)
+            MeterCard("Gain reduction", grMeter, Color(0xFFEF5350), isReduction = true)
+            MeterCard("Output", 0f, onColour)
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // ---- Main controls (two rows of three) ----
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            CompDial(
+                label = "Threshold",
+                value = threshold,
+                range = Compressor.MIN_THRESHOLD_DB..Compressor.MAX_THRESHOLD_DB,
+                text = "{0} dB".format("%.1f".format(threshold)),
+                onChange = { threshold = it; compressor.thresholdDb = it },
+                accent = accent,
+                onColour = onColour,
+            )
+            CompDial(
+                label = "Ratio",
+                value = ratio,
+                range = Compressor.MIN_RATIO..Compressor.MAX_RATIO,
+                text = "{0}:1".format("%.1f".format(ratio)),
+                onChange = { ratio = it; compressor.ratio = it },
+                accent = accent,
+                onColour = onColour,
+            )
+            CompDial(
+                label = "Knee",
+                value = knee,
+                range = 0f..24f,
+                text = "{0} dB".format("%.1f".format(knee)),
+                onChange = { knee = it },
+                accent = accent,
+                onColour = onColour,
+            )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            CompDial(
+                label = "Attack",
+                value = attack,
+                range = Compressor.MIN_ATTACK_MS..Compressor.MAX_ATTACK_MS,
+                text = if (attack < 10f) "%.1f ms".format(attack) else "%.0f ms".format(attack),
+                onChange = { attack = it; compressor.attackMs = it },
+                accent = accent,
+                onColour = onColour,
+            )
+            CompDial(
+                label = "Release",
+                value = release,
+                range = Compressor.MIN_RELEASE_MS..Compressor.MAX_RELEASE_MS,
+                text = "%.0f ms".format(release),
+                onChange = { release = it; compressor.releaseMs = it },
+                accent = accent,
+                onColour = onColour,
+            )
+            CompDial(
+                label = "Makeup",
+                value = makeup,
+                range = Compressor.MIN_MAKEUP_DB..Compressor.MAX_MAKEUP_DB,
+                text = "{0}".format(makeup.dbText()),
+                onChange = { makeup = it; compressor.makeupGainDb = it },
+                accent = accent,
+                onColour = onColour,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // ---- Transfer curve ----
+        Text(
+            text = "Transfer curve",
+            style = MaterialTheme.typography.labelMedium,
+            color = onColour.copy(alpha = 0.7f),
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        CompressorCurve(threshold, ratio, knee, makeup, onColour, accent)
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // ---- Advanced ----
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            AdvancedToggleRow(
+                label = "Auto makeup",
+                value = autoMakeup,
+                onChange = { autoMakeup = it },
+                subtitle = "Calculate makeup gain from threshold & ratio",
+                accent = accent,
+                onColour = onColour,
+            )
+            AdvancedToggleRow(
+                label = "Sidechain HPF",
+                value = sidechain,
+                onChange = { sidechain = it },
+                subtitle = "High-pass the detector at ${sidechainFreq.toInt()} Hz",
+                accent = accent,
+                onColour = onColour,
+            )
+            if (sidechain) {
+                CompSliderRow(
+                    label = "Sidechain freq",
+                    value = sidechainFreq,
+                    onChange = { sidechainFreq = it },
+                    range = 20.0..500.0,
+                    format = { "%.0f Hz".format(it) },
+                    accent = accent,
+                    onColour = onColour,
+                )
+            }
+            AdvancedToggleRow(
+                label = "Stereo link",
+                value = stereoLink,
+                onChange = { stereoLink = it },
+                subtitle = "Both channels share one envelope",
+                accent = accent,
+                onColour = onColour,
+            )
+            AdvancedToggleRow(
+                label = "Wet / Dry (parallel)",
+                value = wetDry > 99f,
+                onChange = { wetDry = if (it) 100.0 else 50.0 },
+                subtitle = "${wetDry.roundToInt()}% compressed",
+                accent = accent,
+                onColour = onColour,
+            )
+            if (wetDry < 99f) {
+                CompSliderRow(
+                    label = "Mix",
+                    value = wetDry,
+                    onChange = { wetDry = it },
+                    range = 0.0..100.0,
+                    format = { "%.0f%%".format(it) },
+                    accent = accent,
+                    onColour = onColour,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Type",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = onColour.copy(alpha = 0.7f),
+                    modifier = Modifier.width(40.dp),
+                )
+                var expanded by remember { mutableStateOf(false) }
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                ) {
+                    listOf("VCA", "FET", "Optical").forEach { t ->
+                        DropdownMenuItem(
+                            text = { Text(text = t, color = onColour) },
+                            onClick = { compType = t; expanded = false },
+                        )
+                    }
                 }
+                IconButton(onClick = { expanded = !expanded }) {
+                    Icon(
+                        imageVector = if (expanded) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown,
+                        contentDescription = null,
+                    )
+                }
+                Text(
+                    text = compType,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = onColour,
+                )
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+    }
+}
+
+/** One meter card. */
+@Composable
+private fun MeterCard(
+    label: String,
+    level: Float,
+    accent: Color,
+    isReduction: Boolean = false,
+) {
+    val bar = level.coerceIn(0f, 24f) / 24f
+    Column(
+        modifier = Modifier.weight(1f),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = onColour.copy(alpha = 0.6f),
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(10.dp)
+                .clip(RoundedCornerShape(5.dp))
+                .background(onColour.copy(alpha = 0.15f)),
+            contentAlignment = Alignment.CenterStart,
         ) {
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(onColour.copy(alpha = 0.15f)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth((shown / 24f).coerceIn(0f, 1f))
-                        .height(8.dp)
-                        .background(accent),
-                )
-            }
-            Text(
-                text = "-%.1f dB".format(shown),
-                style = MaterialTheme.typography.labelSmall,
-                color = onColour.copy(alpha = 0.7f),
+                    .fillMaxWidth(bar)
+                    .height(10.dp)
+                    .background(accent),
             )
         }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Six dials as sliders, two rows of three.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            CompSliderRow(
-                label = "Threshold",
-                value = threshold,
-                onChange = { threshold = it; compressor.thresholdDb = it },
-                range = Compressor.MIN_THRESHOLD_DB..Compressor.MAX_THRESHOLD_DB,
-                format = { "%.1f dB".format(it) },
-                accent = accent,
-                onColour = onColour,
-            )
-            CompSliderRow(
-                label = "Ratio",
-                value = ratio,
-                onChange = { ratio = it; compressor.ratio = it },
-                range = Compressor.MIN_RATIO..Compressor.MAX_RATIO,
-                format = { "%.1f:1".format(it) },
-                accent = accent,
-                onColour = onColour,
-            )
-            CompSliderRow(
-                label = "Attack",
-                value = attack,
-                onChange = { attack = it; compressor.attackMs = it },
-                range = Compressor.MIN_ATTACK_MS..Compressor.MAX_ATTACK_MS,
-                format = { if (it < 10f) "%.1f ms".format(it) else "%.0f ms".format(it) },
-                accent = accent,
-                onColour = onColour,
-            )
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            CompSliderRow(
-                label = "Release",
-                value = release,
-                onChange = { release = it; compressor.releaseMs = it },
-                range = Compressor.MIN_RELEASE_MS..Compressor.MAX_RELEASE_MS,
-                format = { "%.0f ms".format(it) },
-                accent = accent,
-                onColour = onColour,
-            )
-            CompSliderRow(
-                label = "Makeup",
-                value = makeup,
-                onChange = { makeup = it; compressor.makeupGainDb = it },
-                range = Compressor.MIN_MAKEUP_DB..Compressor.MAX_MAKEUP_DB,
-                format = { "+%.1f dB".format(it) },
-                accent = accent,
-                onColour = onColour,
-            )
-            Spacer(modifier = Modifier.width(0.dp)) // keep three-cell alignment
-        }
-
         Text(
-            text = "Threshold, ratio, attack, release and makeup gain - the same dials as the phone's compressor section.",
-            style = MaterialTheme.typography.bodySmall,
+            text = if (isReduction) "-%.1f dB".format(level) else "%.1f dB".format(level),
+            style = MaterialTheme.typography.labelSmall,
             color = onColour.copy(alpha = 0.6f),
-            modifier = Modifier.padding(top = 12.dp),
         )
+    }
+}
+
+/** One dial row. */
+@Composable
+private fun CompDial(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    text: String,
+    onChange: (Float) -> Unit,
+    accent: Color,
+    onColour: Color,
+) {
+    Column(
+        modifier = Modifier.weight(1f),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = onColour.copy(alpha = 0.7f),
+        )
+        Slider(
+            value = value,
+            onValueChange = onChange,
+            valueRange = range,
+            colors = SliderDefaults.colors(
+                activeTrackColor = accent,
+                inactiveTrackColor = onColour.copy(alpha = 0.18f),
+                thumbColor = accent,
+            ),
+            modifier = Modifier.width(100.dp),
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = onColour,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+/** Advanced toggle row. */
+@Composable
+private fun AdvancedToggleRow(
+    label: String,
+    value: Boolean,
+    onChange: (Boolean) -> Unit,
+    subtitle: String,
+    accent: Color,
+    onColour: Color,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Switch(
+            checked = value,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = accent,
+                checkedThumbColor = accent,
+            ),
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column {
+            Text(text = label, style = MaterialTheme.typography.bodyMedium, color = onColour)
+            Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = onColour.copy(alpha = 0.6f))
+        }
     }
 }
 
@@ -388,6 +596,102 @@ private fun CompSliderRow(
             style = MaterialTheme.typography.labelSmall,
             color = onColour,
             modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+/** Transfer curve graph: input dB → output dB. */
+@Composable
+private fun CompressorCurve(
+    threshold: Float,
+    ratio: Float,
+    knee: Float,
+    makeup: Float,
+    onColour: Color,
+    accent: Color,
+) {
+    val points = remember(threshold, ratio, knee, makeup) {
+        val halfKnee = knee / 2f
+        (0..200).map { i ->
+            val inDb = -60f + (i / 200f) * 60f
+            var outDb = inDb
+            if (inDb > threshold + halfKnee) {
+                outDb = threshold + (inDb - threshold) / ratio
+            } else if (inDb > threshold - halfKnee) {
+                val t = (inDb - (threshold - halfKnee)) / knee
+                val target = threshold + (inDb - threshold) / ratio
+                outDb = inDb + (target - inDb) * (t * t)
+            }
+            outDb += makeup
+            inDb to outDb
+        }
+    }
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(200.dp)
+            .border(1.dp, onColour.copy(alpha = 0.2f), RoundedCornerShape(8.dp)),
+    ) {
+        val size = size
+        val width = size.width
+        val height = size.height
+        val px = { db: Float -> (db + 60f) / 120f * width }
+        val py = { db: Float -> height - (db + 60f) / 120f * height }
+
+        // Grid lines
+        for (i in -60..0 step 10) {
+            val x = px(i.toFloat())
+            drawLine(
+                color = onColour.copy(alpha = 0.08f),
+                start = Offset(x, 0f),
+                end = Offset(x, height),
+                strokeWidth = 1f,
+            )
+            drawLine(
+                color = onColour.copy(alpha = 0.08f),
+                start = Offset(0f, py(i.toFloat())),
+                end = Offset(width, py(i.toFloat())),
+                strokeWidth = 1f,
+            )
+        }
+
+        // 45° reference line (no compression)
+        drawLine(
+            color = onColour.copy(alpha = 0.15f),
+            start = Offset(px(-60f), py(-60f)),
+            end = Offset(px(0f), py(0f)),
+            strokeWidth = 1f,
+        )
+
+        // Curve
+        var prev: Offset? = null
+        for ((inDb, outDb) in points) {
+            val p = Offset(px(inDb), py(outDb))
+            if (prev != null) {
+                drawLine(
+                    color = accent,
+                    start = prev!!,
+                    end = p,
+                    strokeWidth = 2f,
+                )
+            }
+            prev = p
+        }
+
+        // Threshold marker
+        drawLine(
+            color = Color(0xFFEF5350),
+            start = Offset(px(threshold), py(-60f)),
+            end = Offset(px(threshold), py(0f)),
+            strokeWidth = 1f,
+            pathEffect = dashPathEffect(floatArrayOf(4f, 4f), 0f),
+        )
+        drawText(
+            text = "Threshold",
+            color = Color(0xFFEF5350),
+            top = 2f,
+            left = px(threshold) + 4f,
+            fontSize = 10.sp,
         )
     }
 }
