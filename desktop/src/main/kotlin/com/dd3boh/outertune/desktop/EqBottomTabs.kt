@@ -18,11 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** How far the tab bar's blur reaches behind it. */
-private val BLUR_RADIUS = 40.dp
+/** How far the tab bar's blur reaches behind it, in pixels. */
+private val BLUR_RADIUS = 32f
 
 /** Height of the bottom tab bar. */
 private val TAB_BAR_HEIGHT = 70.dp
