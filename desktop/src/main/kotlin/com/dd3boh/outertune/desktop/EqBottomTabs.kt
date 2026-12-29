@@ -4,27 +4,44 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(
+    androidx.compose.ui.ExperimentalComposeUiApi::class,
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+)
 
 package com.dd3boh.outertune.desktop
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.dashPathEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import kotlin.math.roundToInt
 
-/** How far the tab bar's blur reaches behind it, in pixels. */
-private val BLUR_RADIUS = 32f
+/** How far the tab bar's blur reaches behind it. */
+private val BLUR_RADIUS = 32.dp
 
 /** Height of the bottom tab bar. */
 private val TAB_BAR_HEIGHT = 70.dp
@@ -69,87 +86,91 @@ fun EqBottomTabs(
 
     val scrollState = rememberScrollState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                if (liquidGlass) {
-                    Brush.verticalGradient(
-                        listOf(
-                            Color(0xFF121212).copy(alpha = 0.55f),
-                            Color(0xFF0A0A0A).copy(alpha = 0.80f),
-                        ),
-                    )
-                } else {
-                    Color(0xFF1A1A1A)
-                },
-            )
-            .then(if (liquidGlass) Modifier.blur(BLUR_RADIUS) else Modifier)
-            .verticalScroll(scrollState),
-    ) {
-        // Content for the selected tab.
-        when (selectedTab) {
-            0 -> EqTabContent(
-                equalizer = equalizer,
-                compressor = compressor,
-                eqStore = eqStore,
-                timeStretch = timeStretch,
-                colourByValue = colourByValue,
-                onColour = onColour,
-                balance = balance,
-                spectrum = spectrum,
-                playedFrames = playedFrames,
-            )
-            1 -> CompressorTabContent(
-                compressor = compressor,
-                accent = onColour,
-                onColour = onColour,
-            )
-            2 -> EqSettingsTabContent(
-                eqStore = eqStore,
-                settings = settings,
-                onColour = onColour,
-            )
+    // One Box owns both children: align() is a BoxScope member, so the bar can only pin
+    // itself to the bottom edge from inside a Box that also holds the scrolling content.
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    if (liquidGlass) {
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xFF121212).copy(alpha = 0.55f),
+                                Color(0xFF0A0A0A).copy(alpha = 0.80f),
+                            ),
+                        )
+                    } else {
+                        SolidColor(Color(0xFF1A1A1A))
+                    },
+                )
+                .then(if (liquidGlass) Modifier.blur(BLUR_RADIUS) else Modifier)
+                .verticalScroll(scrollState),
+        ) {
+            // Content for the selected tab.
+            when (selectedTab) {
+                0 -> EqTabContent(
+                    equalizer = equalizer,
+                    compressor = compressor,
+                    eqStore = eqStore,
+                    timeStretch = timeStretch,
+                    colourByValue = colourByValue,
+                    onColour = onColour,
+                    balance = balance,
+                    spectrum = spectrum,
+                    playedFrames = playedFrames,
+                )
+                1 -> CompressorTabContent(
+                    compressor = compressor,
+                    accent = onColour,
+                    onColour = onColour,
+                )
+                2 -> EqSettingsTabContent(
+                    eqStore = eqStore,
+                    settings = settings,
+                    onColour = onColour,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(TAB_BAR_HEIGHT + 8.dp))
         }
 
-        Spacer(modifier = Modifier.height(TAB_BAR_HEIGHT + 8.dp))
-    }
-
-    // The tab bar itself, pinned to the bottom edge.
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(TAB_BAR_HEIGHT)
-            .align(Alignment.BottomCenter)
-            .background(
-                if (liquidGlass) {
-                    Brush.verticalGradient(
-                        listOf(
-                            Color(0xFF1A1A1A).copy(alpha = 0.45f),
-                            Color(0xFF0A0A0A).copy(alpha = 0.65f),
-                        ),
-                    )
-                } else {
-                    Color(0xFF1A1A1A)
-                },
-            )
-            .then(if (liquidGlass) Modifier.blur(20.dp) else Modifier)
-            .clip(RoundedCornerShape(0.dp)) // square bottom corners meet the window edge
-            .zIndex(1f),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TABS.forEachIndexed { index, tab ->
-                BottomTab(
-                    selected = selectedTab == index,
-                    onClick = { selectedTab = index },
-                    icon = tab.icon,
-                    label = tab.label,
-                    colour = onColour,
+        // The tab bar itself, pinned to the bottom edge.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(TAB_BAR_HEIGHT)
+                .align(Alignment.BottomCenter)
+                .background(
+                    if (liquidGlass) {
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xFF1A1A1A).copy(alpha = 0.45f),
+                                Color(0xFF0A0A0A).copy(alpha = 0.65f),
+                            ),
+                        )
+                    } else {
+                        SolidColor(Color(0xFF1A1A1A))
+                    },
                 )
+                .then(if (liquidGlass) Modifier.blur(20.dp) else Modifier)
+                .clip(RoundedCornerShape(0.dp)) // square bottom corners meet the window edge
+                .zIndex(1f),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TABS.forEachIndexed { index, tab ->
+                    BottomTab(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        icon = tab.icon,
+                        label = tab.label,
+                        colour = onColour,
+                    )
+                }
             }
         }
     }
@@ -225,14 +246,14 @@ private fun CompressorTabContent(
     var enabled by remember { mutableStateOf(compressor.enabled) }
     var threshold by remember { mutableStateOf(compressor.thresholdDb) }
     var ratio by remember { mutableStateOf(compressor.ratio) }
-    var knee by remember { mutableStateOf(2.0) }
+    var knee by remember { mutableStateOf(2.0f) }
     var attack by remember { mutableStateOf(compressor.attackMs) }
     var release by remember { mutableStateOf(compressor.releaseMs) }
     var makeup by remember { mutableStateOf(compressor.makeupGainDb) }
     var autoMakeup by remember { mutableStateOf(false) }
     var sidechain by remember { mutableStateOf(false) }
-    var sidechainFreq by remember { mutableStateOf(150.0) }
-    var wetDry by remember { mutableStateOf(100.0) } // 100 = fully compressed
+    var sidechainFreq by remember { mutableStateOf(150f) }
+    var wetDry by remember { mutableStateOf(100f) } // 100 = fully compressed
     var stereoLink by remember { mutableStateOf(true) }
     var compType by remember { mutableStateOf("VCA") } // VCA, FET, Optical
 
@@ -272,9 +293,12 @@ private fun CompressorTabContent(
 
         // ---- Meters ----
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            MeterCard("Input", 0f, onColour)
-            MeterCard("Gain reduction", grMeter, Color(0xFFEF5350), isReduction = true)
-            MeterCard("Output", 0f, onColour)
+            MeterCard("Input", 0f, onColour, modifier = Modifier.weight(1f))
+            MeterCard(
+                "Gain reduction", grMeter, Color(0xFFEF5350),
+                isReduction = true, onColour = onColour, modifier = Modifier.weight(1f),
+            )
+            MeterCard("Output", 0f, onColour, modifier = Modifier.weight(1f))
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -285,7 +309,7 @@ private fun CompressorTabContent(
                 label = "Threshold",
                 value = threshold,
                 range = Compressor.MIN_THRESHOLD_DB..Compressor.MAX_THRESHOLD_DB,
-                text = "{0} dB".format("%.1f".format(threshold)),
+                text = "%.1f dB".format(threshold),
                 onChange = { threshold = it; compressor.thresholdDb = it },
                 accent = accent,
                 onColour = onColour,
@@ -294,7 +318,7 @@ private fun CompressorTabContent(
                 label = "Ratio",
                 value = ratio,
                 range = Compressor.MIN_RATIO..Compressor.MAX_RATIO,
-                text = "{0}:1".format("%.1f".format(ratio)),
+                text = "%.1f:1".format(ratio),
                 onChange = { ratio = it; compressor.ratio = it },
                 accent = accent,
                 onColour = onColour,
@@ -303,7 +327,7 @@ private fun CompressorTabContent(
                 label = "Knee",
                 value = knee,
                 range = 0f..24f,
-                text = "{0} dB".format("%.1f".format(knee)),
+                text = "%.1f dB".format(knee),
                 onChange = { knee = it },
                 accent = accent,
                 onColour = onColour,
@@ -333,7 +357,7 @@ private fun CompressorTabContent(
                 label = "Makeup",
                 value = makeup,
                 range = Compressor.MIN_MAKEUP_DB..Compressor.MAX_MAKEUP_DB,
-                text = "{0}".format(makeup.dbText()),
+                text = makeup.dbText(),
                 onChange = { makeup = it; compressor.makeupGainDb = it },
                 accent = accent,
                 onColour = onColour,
@@ -378,7 +402,7 @@ private fun CompressorTabContent(
                     label = "Sidechain freq",
                     value = sidechainFreq,
                     onChange = { sidechainFreq = it },
-                    range = 20.0..500.0,
+                    range = 20f..500f,
                     format = { "%.0f Hz".format(it) },
                     accent = accent,
                     onColour = onColour,
@@ -395,7 +419,7 @@ private fun CompressorTabContent(
             AdvancedToggleRow(
                 label = "Wet / Dry (parallel)",
                 value = wetDry > 99f,
-                onChange = { wetDry = if (it) 100.0 else 50.0 },
+                onChange = { wetDry = if (it) 100f else 50f },
                 subtitle = "${wetDry.roundToInt()}% compressed",
                 accent = accent,
                 onColour = onColour,
@@ -405,7 +429,7 @@ private fun CompressorTabContent(
                     label = "Mix",
                     value = wetDry,
                     onChange = { wetDry = it },
-                    range = 0.0..100.0,
+                    range = 0f..100f,
                     format = { "%.0f%%".format(it) },
                     accent = accent,
                     onColour = onColour,
@@ -434,9 +458,10 @@ private fun CompressorTabContent(
                     }
                 }
                 IconButton(onClick = { expanded = !expanded }) {
-                    Icon(
-                        imageVector = if (expanded) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown,
-                        contentDescription = null,
+                    // A text glyph: the desktop module has no material icons dependency.
+                    Text(
+                        text = if (expanded) "▲" else "▼",
+                        color = onColour,
                     )
                 }
                 Text(
@@ -456,10 +481,12 @@ private fun MeterCard(
     level: Float,
     accent: Color,
     isReduction: Boolean = false,
+    onColour: Color = accent,
+    modifier: Modifier = Modifier,
 ) {
     val bar = level.coerceIn(0f, 24f) / 24f
     Column(
-        modifier = Modifier.weight(1f),
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -469,7 +496,6 @@ private fun MeterCard(
         )
         Box(
             modifier = Modifier
-                .weight(1f)
                 .height(10.dp)
                 .clip(RoundedCornerShape(5.dp))
                 .background(onColour.copy(alpha = 0.15f)),
@@ -500,9 +526,10 @@ private fun CompDial(
     onChange: (Float) -> Unit,
     accent: Color,
     onColour: Color,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier.weight(1f),
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -570,9 +597,10 @@ private fun CompSliderRow(
     format: (Float) -> String,
     accent: Color,
     onColour: Color,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier.weight(1f),
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -626,13 +654,13 @@ private fun CompressorCurve(
             inDb to outDb
         }
     }
+    val textMeasurer = rememberTextMeasurer()
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
             .height(200.dp)
             .border(1.dp, onColour.copy(alpha = 0.2f), RoundedCornerShape(8.dp)),
     ) {
-        val size = size
         val width = size.width
         val height = size.height
         val px = { db: Float -> (db + 60f) / 120f * width }
@@ -684,14 +712,13 @@ private fun CompressorCurve(
             start = Offset(px(threshold), py(-60f)),
             end = Offset(px(threshold), py(0f)),
             strokeWidth = 1f,
-            pathEffect = dashPathEffect(floatArrayOf(4f, 4f), 0f),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f), 0f),
         )
         drawText(
-            text = "Threshold",
-            color = Color(0xFFEF5350),
-            top = 2f,
-            left = px(threshold) + 4f,
-            fontSize = 10.sp,
+            textMeasurer,
+            "Threshold",
+            topLeft = Offset(px(threshold) + 4f, 2f),
+            style = TextStyle(fontSize = 10.sp, color = Color(0xFFEF5350)),
         )
     }
 }
@@ -818,8 +845,8 @@ private fun EqSettingsTabContent(
         )
         Text(
             text = "L %.0f  Centre  R %.0f".format(
-                (eqStore.balance * -100).coerceAtLeast(0),
-                (eqStore.balance * 100).coerceAtLeast(0),
+                (eqStore.balance * -100f).coerceAtLeast(0f),
+                (eqStore.balance * 100f).coerceAtLeast(0f),
             ),
             style = MaterialTheme.typography.bodySmall,
             color = onColour.copy(alpha = 0.6f),

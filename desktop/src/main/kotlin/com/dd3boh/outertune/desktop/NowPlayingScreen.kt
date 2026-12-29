@@ -1082,7 +1082,7 @@ fun NowPlayingScreen(
         )
     }
     // Bottom tabs: sits above the mini player, tabs for Equaliser / Compressor / Settings.
-    if (equalizer != null && eqBottomTabs && settings != null) {
+    if (equalizer != null && compressor != null && eqStore != null && eqBottomTabs && settings != null) {
         EqBottomTabs(
             equalizer = equalizer,
             compressor = compressor,
