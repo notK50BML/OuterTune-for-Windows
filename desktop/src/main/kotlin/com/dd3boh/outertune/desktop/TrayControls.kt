@@ -35,11 +35,13 @@ object TrayControls {
 
     /**
      * Where the song is and how long it is, as the player bar has them - the song's own length and a
-     * restored queue's starting point stand in before anything has played. The position is read
-     * only where it is drawn, as everywhere else.
+     * restored queue's starting point stand in before anything has played. Both are read only where
+     * they are drawn: behind them sit states the main window's collectors keep filled, and that
+     * window redraws nothing while it sits in the tray, so a duration pushed as a value would go
+     * stale on whichever song autoplayed next.
      */
     @Volatile var positionMs: () -> Long = { 0L }
-    var durationMs by mutableStateOf(0L)
+    @Volatile var durationMs: () -> Long = { 0L }
 
     /**
      * The main window's theme as it is drawn - cover colours, pure black, the chosen font - so the

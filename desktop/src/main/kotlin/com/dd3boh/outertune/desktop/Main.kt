@@ -212,8 +212,8 @@ private fun runApplication() = application {
     // Bumped each time the window is asked to come back; the window brings itself to the front on
     // each, once it is on screen again - see below.
     var showRequests by remember { mutableStateOf(0) }
-    // Back from the tray, out of the taskbar, and in front: the tray icon's click and its popup's
-    // Show OuterTune both come here.
+    // Back from the tray, out of the taskbar, and in front: the tray icon's click brings the
+    // window here, as does starting the app again while it sits in the tray.
     val showWindow: () -> Unit = {
         windowVisible = true
         windowState.isMinimized = false
@@ -235,11 +235,9 @@ private fun runApplication() = application {
         player.inBackground = minimised || !windowVisible || settings.batterySaver
     }
     if (settings.closeToTray) {
-        val trayPlayback by player.state.collectAsState()
         // Its own popup on a right-click rather than a native menu - see OuterTuneTray.
         OuterTuneTray(
             icon = appIcon,
-            tooltip = (trayPlayback as? PlaybackState.Playing)?.title?.let { "OuterTune - $it" } ?: "OuterTune",
             player = player,
             library = library,
             settings = settings,
@@ -1091,7 +1089,9 @@ internal fun App(
     //
     // The same while the next song is being fetched: the player has no length for it yet either,
     // and the bar used to vanish for those seconds - between every two songs of a station.
-    val shownDuration = when {
+    // As a function as well as a value: the tray popup reads it through the function, which follows
+    // the song even while the main window sits in the tray and redraws nothing.
+    fun shownDurationNow(): Long = when {
         playingLive -> liveWindow
         duration > 0 -> duration
         // A song from the library carries no length of its own; a file on this computer knows it.
@@ -1099,6 +1099,7 @@ internal fun App(
             song.duration?.times(1000L) ?: LocalMusic.track(song.id)?.durationMs
         } ?: 0L
     }
+    val shownDuration = shownDurationNow()
     val shownPosition: () -> Long = {
         if (player.state.value is PlaybackState.Idle && queue.current != null) restoredPositionMs ?: 0L
         else positionState.value
@@ -1149,7 +1150,7 @@ internal fun App(
         TrayControls.queue = playerQueue.state
         // What the player bar shows, a restored queue's song and starting point included.
         TrayControls.positionMs = shownPosition
-        TrayControls.durationMs = shownDuration
+        TrayControls.durationMs = { shownDurationNow() }
     }
 
     val isLiked = queue.current?.let { current -> liked.any { it.id == current.id } } == true

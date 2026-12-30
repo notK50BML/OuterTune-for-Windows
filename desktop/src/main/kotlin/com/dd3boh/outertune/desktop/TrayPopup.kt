@@ -9,7 +9,6 @@ package com.dd3boh.outertune.desktop
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -116,7 +115,6 @@ import java.awt.event.WindowEvent
 @Composable
 internal fun OuterTuneTray(
     icon: Painter,
-    tooltip: String,
     player: DesktopPlayer,
     library: LibraryStore,
     settings: Settings,
@@ -148,9 +146,14 @@ internal fun OuterTuneTray(
         icon.toAwtImage(Density(scale), LayoutDirection.Ltr, Size(tray.width.toFloat(), tray.height.toFloat()))
     }
     val tray = remember { TrayIcon(awtIcon).apply { isImageAutoSize = true } }
-    SideEffect {
-        if (tray.image !== awtIcon) tray.image = awtIcon
-        if (tray.toolTip != tooltip) tray.toolTip = tooltip
+    SideEffect { if (tray.image !== awtIcon) tray.image = awtIcon }
+    // The tooltip follows the song from the player's own flow rather than a value pushed by the
+    // main window's composition, which redraws nothing while the window sits in the tray.
+    LaunchedEffect(tray) {
+        player.state.collect { st ->
+            val tip = (st as? PlaybackState.Playing)?.title?.let { "OuterTune - $it" } ?: "OuterTune"
+            if (tray.toolTip != tip) tray.toolTip = tip
+        }
     }
     DisposableEffect(tray) {
         val mouse = object : MouseAdapter() {
@@ -207,13 +210,7 @@ internal fun OuterTuneTray(
                     }
                 },
                 onMoved = { window -> settings.trayPinnedAt = PinnedSpots.with(settings.trayPinnedAt, window) },
-                onShow = {
-                    // A pinned widget stays where it is; it was put there to stay.
-                    if (!settings.trayPinned) placement = null
-                    show()
-                },
                 onQuit = onQuit,
-                icon = icon,
             )
         }
     }
@@ -230,9 +227,7 @@ private fun TrayPopupWindow(
     onDismiss: () -> Unit,
     onTogglePin: (java.awt.Window) -> Unit,
     onMoved: (java.awt.Window) -> Unit,
-    onShow: () -> Unit,
     onQuit: () -> Unit,
-    icon: Painter,
 ) {
     val dismiss by rememberUpdatedState(onDismiss)
     val pinnedNow by rememberUpdatedState(pinned)
@@ -308,7 +303,6 @@ private fun TrayPopupWindow(
                         live = live,
                         positionMs = { TrayControls.positionMs() },
                         durationMs = TrayControls.durationMs,
-                        appIcon = icon,
                         onTogglePause = { TrayControls.togglePlay() },
                         onNext = { TrayControls.next() },
                         onPrevious = { TrayControls.previous() },
@@ -317,7 +311,6 @@ private fun TrayPopupWindow(
                         onCycleRepeat = { TrayControls.cycleRepeat() },
                         pinned = pinned,
                         onTogglePin = { onTogglePin(window) },
-                        onShow = onShow,
                         onQuit = onQuit,
                     )
                 }
@@ -380,8 +373,8 @@ internal fun TrayPopupSurface(modifier: Modifier = Modifier, content: @Composabl
 
 /**
  * What the tray popup shows: the song, a slim seek bar with the time either side, the transport
- * buttons with shuffle and repeat at either end, and the two things the old menu could do besides -
- * open the app, or quit it. A pin in the corner keeps it open as a widget.
+ * buttons with shuffle and repeat at either end, and the one thing the old menu could do besides -
+ * quit. A pin in the corner keeps it open as a widget.
  *
  * Every part is a fixed height, so the window can be sized and placed before it is drawn - see
  * [TRAY_POPUP_HEIGHT] - and does not jump as songs with and without an artist line come and go.
@@ -392,8 +385,7 @@ internal fun TrayPopupCard(
     queue: QueueState,
     live: Boolean,
     positionMs: () -> Long,
-    durationMs: Long,
-    appIcon: Painter,
+    durationMs: () -> Long,
     onTogglePause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
@@ -402,7 +394,6 @@ internal fun TrayPopupCard(
     onCycleRepeat: () -> Unit,
     pinned: Boolean,
     onTogglePin: () -> Unit,
-    onShow: () -> Unit,
     onQuit: () -> Unit,
 ) {
     val song = queue.current?.shown()
@@ -528,10 +519,6 @@ internal fun TrayPopupCard(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
             Spacer(Modifier.height(MENU_PADDING))
-            TrayMenuRow(text = "Show OuterTune", onClick = onShow) {
-                // The app's own icon, in its own colours: this is the row that brings the app back.
-                Image(appIcon, contentDescription = null, modifier = Modifier.size(20.dp))
-            }
             TrayMenuRow(text = "Quit", onClick = onQuit) {
                 Icon(
                     OuterTuneIcons.powerSettingsNew,
@@ -571,12 +558,12 @@ internal fun TrayPopupCard(
 @Composable
 private fun TraySeek(
     positionMs: () -> Long,
-    durationMs: Long,
+    durationMs: () -> Long,
     live: Boolean,
     hasSong: Boolean,
     onSeek: (Long) -> Unit,
 ) {
-    val seekable = hasSong && durationMs > 0
+    val seekable = hasSong && durationMs() > 0
     val seek by rememberUpdatedState(onSeek)
     val duration by rememberUpdatedState(durationMs)
     // Read inside the gesture, which outlives a change of song: a live stream maps the bar differently.
@@ -614,7 +601,7 @@ private fun TraySeek(
                                 }
                                 // Once, on letting go: each seek is a jump in the audio, and one per
                                 // pointer move while dragging would stutter through the song.
-                                dragFraction?.let { seek(if (isLive) liveSeekTarget(it, duration) else (it * duration).toLong()) }
+                                dragFraction?.let { seek(if (isLive) liveSeekTarget(it, duration()) else (it * duration()).toLong()) }
                                 dragFraction = null
                             }
                         }
@@ -625,9 +612,9 @@ private fun TraySeek(
     ) {
         val fraction = dragFraction ?: when {
             !hasSong -> 0f
-            live && durationMs <= 0 -> 1f
-            live -> liveBarFraction(positionMs(), durationMs)
-            durationMs > 0 -> (positionMs().toFloat() / durationMs).coerceIn(0f, 1f)
+            live && durationMs() <= 0 -> 1f
+            live -> liveBarFraction(positionMs(), durationMs())
+            durationMs() > 0 -> (positionMs().toFloat() / durationMs()).coerceIn(0f, 1f)
             else -> 0f
         }
         val stroke = thickness.toPx()
@@ -644,11 +631,11 @@ private fun TraySeek(
         modifier = Modifier.fillMaxWidth().height(TIME_ROW_HEIGHT).padding(horizontal = SECTION_PADDING),
     ) {
         when {
-            live -> LiveClock(positionMs, durationMs, onSeek)
+            live -> LiveClock(positionMs, durationMs(), onSeek)
             seekable -> {
-                SeekClock { formatClock(dragFraction?.let { (it * durationMs).toLong() } ?: positionMs()) }
+                SeekClock { formatClock(dragFraction?.let { (it * durationMs()).toLong() } ?: positionMs()) }
                 Spacer(Modifier.weight(1f))
-                SeekClock { formatClock(durationMs) }
+                SeekClock { formatClock(durationMs()) }
             }
         }
     }
@@ -942,4 +929,4 @@ internal val TRAY_POPUP_CORNER = 14.dp
 internal val TRAY_POPUP_MARGIN = 16.dp
 internal val TRAY_POPUP_HEIGHT =
     SECTION_PADDING + COVER_SIZE + SEEK_GAP + SEEK_HEIGHT + TIME_ROW_HEIGHT + CONTROLS_HEIGHT +
-        1.dp + MENU_PADDING + MENU_ROW_HEIGHT * 2 + MENU_PADDING
+        1.dp + MENU_PADDING + MENU_ROW_HEIGHT + MENU_PADDING
