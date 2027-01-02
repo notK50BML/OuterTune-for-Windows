@@ -753,6 +753,7 @@ private fun EqSettingsTabContent(
                 onCheckedChange = {
                     bypass = it
                     eqStore.enabled = it
+                    store.writeDeviceConfig(settings.eqDeviceSuffix)
                 },
                 colors = SwitchDefaults.colors(
                     checkedTrackColor = Color(0xFF0F6FF0),
@@ -779,6 +780,7 @@ private fun EqSettingsTabContent(
                 onCheckedChange = {
                     cutMakeup = it
                     settings.eqCutMakeup = it
+                    store.writeDeviceConfig(settings.eqDeviceSuffix)
                 },
                 colors = SwitchDefaults.colors(
                     checkedTrackColor = Color(0xFF0F6FF0),
@@ -811,6 +813,7 @@ private fun EqSettingsTabContent(
                 onCheckedChange = {
                     spectrum = it
                     settings.eqSpectrum = it
+                    store.writeDeviceConfig(settings.eqDeviceSuffix)
                 },
                 colors = SwitchDefaults.colors(
                     checkedTrackColor = Color(0xFF0F6FF0),
@@ -835,7 +838,10 @@ private fun EqSettingsTabContent(
         )
         Slider(
             value = eqStore.balance,
-            onValueChange = { eqStore.balance = it },
+            onValueChange = {
+                eqStore.balance = it
+                store.writeDeviceConfig(settings.eqDeviceSuffix)
+            },
             valueRange = -1f..1f,
             colors = SliderDefaults.colors(
                 activeTrackColor = Color(0xFF0F6FF0),
@@ -851,6 +857,44 @@ private fun EqSettingsTabContent(
             style = MaterialTheme.typography.bodySmall,
             color = onColour.copy(alpha = 0.6f),
             modifier = Modifier.padding(top = 4.dp),
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = "Device ID suffix",
+            style = MaterialTheme.typography.labelMedium,
+            color = onColour.copy(alpha = 0.7f),
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        Text(
+            text = "Enter a device identifier (e.g. audio endpoint GUID). The APO loads "
+                + "config-{suffix}.txt when present, otherwise falls back to config.txt. "
+                + "Leave empty for the global config.",
+            style = MaterialTheme.typography.bodySmall,
+            color = onColour.copy(alpha = 0.6f),
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        var deviceSuffix by remember { mutableStateOf(settings.eqDeviceSuffix) }
+        OutlinedTextField(
+            value = deviceSuffix,
+            onValueChange = {
+                deviceSuffix = it
+                settings.eqDeviceSuffix = it
+                store.writeDeviceConfig(settings.eqDeviceSuffix)
+            },
+            placeholder = { Text("Enter device ID suffix", color = onColour.copy(alpha = 0.5f)) },
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = onColour,
+                unfocusedTextColor = onColour,
+                focusedBorderColor = accent,
+                unfocusedBorderColor = onColour.copy(alpha = 0.4f),
+                focusedLabelColor = accent,
+                unfocusedLabelColor = onColour.copy(alpha = 0.6f),
+                cursorColor = accent,
+            ),
+            modifier = Modifier.fillMaxWidth(),
         )
 
         Spacer(modifier = Modifier.height(24.dp))

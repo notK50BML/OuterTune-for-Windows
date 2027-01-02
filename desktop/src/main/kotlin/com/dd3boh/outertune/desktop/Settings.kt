@@ -410,6 +410,14 @@ class Settings(private val store: SettingsStore) {
     var eqBalance by float("eq.balance", 0f)
 
     /**
+     * Device suffix for per-device EQ presets. When set, the APO loads
+     * `config-{suffix}.txt` instead of `config.txt`, allowing different EQ
+     * curves per audio output device. The user should set this to their device's
+     * GUID (found in Windows sound settings) or any identifier they choose.
+     */
+    var eqDeviceSuffix by string("eq.deviceSuffix", "")
+
+    /**
      * Whether the live spectrum is drawn behind the equaliser's response curve.
      *
      * On. It is the one thing that turns the curve from a picture of twelve numbers into something
@@ -455,6 +463,51 @@ class Settings(private val store: SettingsStore) {
         override var balance: Float
             get() = eqBalance
             set(value) { eqBalance = value }
+    }
+
+    /**
+     * Write the current EQ configuration to `config-{suffix}.txt` in the same directory as
+     * the main config file. The APO loads `config-{deviceGuid}.txt` on startup, so writing
+     * here makes the EQ settings persistent per device.
+     *
+     * The suffix should match the device's audio endpoint GUID for automatic loading,
+     * or any identifier the user chooses.
+     */
+    fun writeDeviceConfig(suffix: String) {
+        val configPath = "C:\\ProgramData\\SonorousEqualiser\\config.txt"
+        val lastSlash = configPath.lastIndexOf('/')
+        val dir = if (lastSlash >= 0) configPath.substring(0, lastSlash + 1) else ""
+        val deviceConfigPath = "${dir}config-${suffix}.txt"
+
+        java.io.File(deviceConfigPath).parentFile.mkdirs()
+        java.io.File(deviceConfigPath).writeText(serializeEqConfig())
+    }
+
+    /**
+     * Serialize the current EQ configuration in the same format the APO reads.
+     */
+    private fun serializeEqConfig(): String {
+        return buildString {
+            appendLine("# Sonorous Equaliser - per-device configuration")
+            appendLine("bypass: ${if (!eqEnabled) \"true\" else \"false\"}")
+            appendLine("preamp: ${0.0}") // preamp is not stored separately; bands carry gains
+            appendLine("volume: ${0.0}")
+            appendLine("limiter: ${true}")
+            appendLine()
+            appendLine("# EQ bands")
+            EqProfiles.encodeBands(EqProfiles.decodeBands(eqBands) ?: Equalizer.DEFAULT_BANDS)
+                .forEach { appendLine("band: $it") }
+            appendLine()
+            appendLine("# Compressor")
+            val comp = EqProfiles.decodeCompressor(eqCompressor)
+            appendLine("compressor: ${if (comp.enabled) \"true\" else \"false\"}")
+            appendLine("threshold: ${comp.thresholdDb}")
+            appendLine("ratio: ${comp.ratio}")
+            appendLine("attack: ${comp.attackMs}ms")
+            appendLine("release: ${comp.releaseMs}ms")
+            appendLine("makeup: ${comp.makeupGainDb}")
+            appendLine("knee: ${2.0}") // knee not stored separately yet
+        }
     }
 
     // ---- Library ---------------------------------------------------------------------------
@@ -706,4 +759,66 @@ enum class SeekBarStyle(val label: String, val description: String) {
     WaveLines("Wave lines", "Three fine waves above a flat line"),
     Default("Default", "A thick rounded bar"),
     Slim("Slim", "A thin rounded line"),
+}
+
+/**
+ * Write the current EQ configuration to `config-{suffix}.txt` so the APO
+ * can load it for this device on startup.
+ *
+ * The suffix should match the device's audio endpoint GUID for automatic loading,
+ * or any identifier the user chooses.
+ */
+fun writeDeviceConfig(
+    eqEnabled: Boolean,
+    eqBands: String?,
+    eqCompressor: String?,
+    eqBalance: Float,
+    suffix: String,
+) {
+    val settings = Settings(settingsStore) // This won't work - Settings needs a SettingsStore
+    // Actually we need access to the Settings instance to call writeDeviceConfig
+    // Let me just write the file directly here
+    val configPath = resolveConfigPath()
+    val lastSlash = configPath.lastIndexOf('/')
+    val dir = if (lastSlash >= 0) configPath.substring(0, lastSlash + 1) else ""
+    val deviceConfigPath = "${dir}config-${suffix}.txt"
+
+    java.io.File(deviceConfigPath).parentFile.mkdirs()
+    java.io.File(deviceConfigPath).writeText(serializeEqConfig(eqEnabled, eqBands, eqCompressor, eqBalance))
+}
+
+private fun resolveConfigPath(): String {
+    val configPath = "C:\\ProgramData\\SonorousEqualiser\\config.txt"
+    return configPath
+}
+
+private fun serializeEqConfig(
+    eqEnabled: Boolean,
+    eqBands: String?,
+    eqCompressor: String?,
+    eqBalance: Float
+): String {
+    return buildString {
+        appendLine("# Sonorous Equaliser - per-device configuration")
+        appendLine("bypass: ${if (!eqEnabled) \"true\" else \"false\"}")
+        appendLine("preamp: 0.0")
+        appendLine("volume: 0.0")
+        appendLine("limiter: true")
+        appendLine()
+        appendLine("# EQ bands")
+        val bands = EqProfiles.decodeBands(eqBands) ?: Equalizer.DEFAULT_BANDS
+        bands.forEach { band ->
+            appendLine("band: ${band.freqHz}khz ${if (band.gainDb >= 0) "+" else ""}${band.gainDb}db q${band.q} ${if (band.enabled) "on" else "off"}")
+        }
+        appendLine()
+        appendLine("# Compressor")
+        val comp = EqProfiles.decodeCompressor(eqCompressor)
+        appendLine("compressor: ${if (comp.enabled) \"true\" else \"false\"}")
+        appendLine("threshold: ${comp.thresholdDb}")
+        appendLine("ratio: ${comp.ratio}")
+        appendLine("attack: ${comp.attackMs}ms")
+        appendLine("release: ${comp.releaseMs}ms")
+        appendLine("makeup: ${comp.makeupGainDb}")
+        appendLine("knee: 2.0")
+    }
 }

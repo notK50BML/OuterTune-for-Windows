@@ -150,6 +150,8 @@ fun EqualizerPanel(
     /** The live spectrum behind the curve, and where playback has reached. Both or neither. */
     spectrum: VisualizerTap? = null,
     playedFrames: (() -> Long)? = null,
+    /** Device ID suffix for per-device config file. */
+    deviceSuffix: String = "",
 ) {
     // Seeded from the store where there is one, because the equaliser itself is restored at
     // startup rather than when this panel first opens (see Main) - by the time anyone looks at it,
@@ -181,7 +183,10 @@ fun EqualizerPanel(
     fun apply(newBands: List<EqBand>, toProfile: String? = null, persist: Boolean = true) {
         bands = newBands
         equalizer.setBands(newBands)
-        if (persist) store?.bands = newBands
+        if (persist) {
+            store?.bands = newBands
+            store?.writeDeviceConfig(deviceSuffix)
+        }
         if (toProfile != null) {
             profile = toProfile
             store?.activeProfile = toProfile

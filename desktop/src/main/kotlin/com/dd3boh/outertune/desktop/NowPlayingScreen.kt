@@ -1549,6 +1549,7 @@ private fun EqualizerOverlay(
                     store = eqStore,
                     balance = balance,
                     spectrum = eqSpectrum,
+                    deviceSuffix = settings.eqDeviceSuffix,
                     playedFrames = playedFrames,
                 )
             }

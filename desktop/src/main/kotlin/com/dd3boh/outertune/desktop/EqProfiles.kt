@@ -35,8 +35,18 @@ interface EqStore {
     var profiles: List<EqProfile>
     /** The compressor's own dials. Null until something has been changed. */
     var compressor: CompressorPrefs?
-    /** Left/right balance, -1 to 1. Zero is centre. */
+    /** Left/right balance, -1 to 1. Centre, which is where anyone who has not moved it wants it. */
     var balance: Float
+
+    /**
+     * Write the current EQ configuration to `config-{suffix}.txt` in the same directory as
+     * the main config file. The APO loads `config-{deviceGuid}.txt` on startup, so writing
+     * here makes the EQ settings persistent per device.
+     *
+     * The suffix should match the device's audio endpoint GUID for automatic loading,
+     * or any identifier the user chooses.
+     */
+    fun writeDeviceConfig(suffix: String)
 }
 
 /**
